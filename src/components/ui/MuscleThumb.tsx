@@ -6,8 +6,8 @@ import { useProfile } from "@/lib/queries/profile";
 import { useAppTheme } from "@/lib/theme";
 
 // A small crop of the same anatomical body the Generate screen uses, with
-// the exercise's main muscles in the primary ink and the helpers in the data
-// blue. The body is drawn larger than the thumbnail and cropped to the
+// the exercise's main muscles in blue and the helpers in gold. The body is
+// drawn larger than the thumbnail and cropped to the
 // region that matters (shoulders-to-waist, the middle, or the legs).
 const NATIVE_W = 200;
 const NATIVE_H = 400;
@@ -15,7 +15,7 @@ const NATIVE_H = 400;
 const REGION_TOP: Record<MuscleFocus["region"], number> = { upper: 0.16, middle: 0.25, lower: 0.44 };
 
 export function MuscleThumb({ focus, size = 40 }: { focus: MuscleFocus; size?: number }) {
-  const { colors, data, scheme } = useAppTheme();
+  const { colors, scheme } = useAppTheme();
   const { data: profile } = useProfile();
   const sex = profile?.gender === "Female" ? "female" : "male";
 
@@ -30,9 +30,12 @@ export function MuscleThumb({ focus, size = 40 }: { focus: MuscleFocus; size?: n
   const bodyFill = light ? "#c3ccd9" : colors.control;
   const bodyEdge = light ? "rgba(10,21,38,0.30)" : colors.hairline;
 
+  // Main muscles in a strong blue, helper muscles in gold: two colours that are easy to tell apart from each other and from the grey body, in light and dark.
+  const primaryColour = light ? "#1769d6" : "#4da3ff";
+  const secondaryColour = light ? "#c98a0a" : "#f0b73a";
   const parts: ExtendedBodyPart[] = [
-    ...focus.secondary.map((slug) => ({ slug, color: data.load })),
-    ...focus.primary.map((slug) => ({ slug, color: colors.text })),
+    ...focus.secondary.map((slug) => ({ slug, color: secondaryColour })),
+    ...focus.primary.map((slug) => ({ slug, color: primaryColour })),
   ];
 
   return (

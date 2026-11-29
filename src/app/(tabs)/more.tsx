@@ -8,6 +8,7 @@ import { BrandMark } from "@/components/ui/BrandMark";
 import { AppRadius, AppSpace, appTitle } from "@/constants/theme";
 import { useAuth } from "@/lib/auth-context";
 import { useProfile } from "@/lib/queries/profile";
+import { useGoalTimeline } from "@/lib/queries/goal-timeline";
 import { makeStyles, useAppTheme } from "@/lib/theme";
 import { SnowBox } from "@/components/season/SnowBox";
 
@@ -51,6 +52,9 @@ export default function MoreScreen() {
   const router = useRouter();
   const { user } = useAuth();
   const { data: profile } = useProfile();
+  const { data: timeline } = useGoalTimeline();
+  // Once a goal is saved the plan exists, so the row becomes "View your plan" (the same screen, prefilled, so it can be changed).
+  const planSetUp = timeline?.goalWeightKg != null;
   const name = profile?.fullName || user?.email || "Member";
   const initials = name
     .split(/[\s@.]+/)
@@ -94,7 +98,7 @@ export default function MoreScreen() {
                   style={({ pressed }) => [styles.row, i > 0 && styles.rowDivider, pressed && { opacity: 0.8 }]}
                 >
                   <Ionicons name={r.icon} size={22} color={colors.text} />
-                  <Text style={styles.rowLabel}>{r.label}</Text>
+                  <Text style={styles.rowLabel}>{r.href === "/onboarding" && planSetUp ? "View your plan" : r.label}</Text>
                   <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
                 </Pressable>
               ))}

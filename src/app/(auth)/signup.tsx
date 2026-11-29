@@ -858,9 +858,10 @@ const useStyles = makeLegacyStyles((Color) =>
       paddingHorizontal: Spacing.md,
       paddingVertical: 8,
       borderRadius: Radius.pill, backgroundColor: Color.surface2, minHeight: 40, justifyContent: "center" },
+    // A solid fill (as on the Profile screen) so the chosen options stand out in light mode too; the old faint tint was nearly invisible there.
     chipActive: {
       borderColor: Color.gold,
-      backgroundColor: Color.goldWeak,
+      backgroundColor: Color.gold,
     },
     chipText: {
       fontSize: 14,
@@ -868,7 +869,7 @@ const useStyles = makeLegacyStyles((Color) =>
       color: Color.textMuted,
     },
     chipTextActive: {
-      color: Color.gold,
+      color: Color.goldForeground,
     },
     multiline: { height: 90, paddingTop: 12, textAlignVertical: "top" },
     hint: {

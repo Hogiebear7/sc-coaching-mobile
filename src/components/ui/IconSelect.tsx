@@ -54,9 +54,10 @@ export function IconSelect<T extends string>({
             >
               <Text style={styles.icon}>{opt.icon}</Text>
               <View style={{ flex: 1 }}>
-                <Text style={styles.optionLabel}>{opt.label}</Text>
+                <Text style={[styles.optionLabel, opt.value === value && styles.optionLabelActive]}>{opt.label}</Text>
                 {opt.sublabel ? <Text style={styles.optionSublabel}>{opt.sublabel}</Text> : null}
               </View>
+              {opt.value === value ? <Ionicons name="checkmark" size={18} color={Color.gold} /> : null}
             </Pressable>
           ))}
         </View>
@@ -99,6 +100,7 @@ const useStyles = makeLegacyStyles((Color) =>
       borderBottomColor: Color.borderSubtle,
     },
     optionActive: { backgroundColor: Color.goldWeak },
+    optionLabelActive: { fontWeight: "700" },
     optionLabel: { fontSize: 13, fontWeight: "500", color: Color.textPrimary },
     optionSublabel: { fontSize: 13, color: Color.textMuted, marginTop: 1 },
   })

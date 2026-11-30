@@ -1399,9 +1399,9 @@ const useStyles = makeLegacyStyles((Color) =>
       backgroundColor: Color.bg0,
     },
     segment: { minWidth: 64, alignItems: "center", paddingHorizontal: Spacing.md, paddingVertical: 8, borderRadius: Radius.sm },
-    segmentActive: { backgroundColor: Color.surface2 },
+    segmentActive: { backgroundColor: Color.gold },
     segmentText: { fontSize: 14, fontWeight: "600", color: Color.textMuted },
-    segmentTextActive: { color: Color.textPrimary },
+    segmentTextActive: { color: Color.goldForeground },
     // Both modes shown at once (rather than one button whose label changes)
     // so it's always visually obvious which one is active, and the dot color
     // pre-teaches the gold/blue coding used on the silhouette itself.
@@ -1418,7 +1418,7 @@ const useStyles = makeLegacyStyles((Color) =>
       backgroundColor: Color.bg0,
       paddingHorizontal: Spacing.md,
       paddingVertical: 8 },
-    modeSegmentActivePrimary: { borderColor: Color.goldBorder, backgroundColor: Color.goldWeak },
+    modeSegmentActivePrimary: { borderColor: Color.gold, backgroundColor: Color.goldWeak },
     modeSegmentActiveSecondary: { borderColor: Color.accentData, backgroundColor: "rgba(85,196,254,0.12)" },
     modeDot: { width: 7, height: 7, borderRadius: 4 },
     modeSegmentText: { fontSize: 14, fontWeight: "600", color: Color.textMuted },

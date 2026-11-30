@@ -116,8 +116,8 @@ const useStyles = makeLegacyStyles((Color) =>
       backgroundColor: Color.bg0,
     },
     segment: { minWidth: 64, alignItems: "center", paddingHorizontal: Spacing.md, paddingVertical: 8, borderRadius: Radius.sm },
-    segmentActive: { backgroundColor: Color.surface2 },
+    segmentActive: { backgroundColor: Color.gold },
     segmentText: { fontSize: 14, fontWeight: "600", color: Color.textMuted },
-    segmentTextActive: { color: Color.textPrimary },
+    segmentTextActive: { color: Color.goldForeground },
   })
 );

@@ -198,7 +198,7 @@ const useStyles = makeLegacyStyles((Color) =>
       padding: Spacing.sm,
       alignItems: "center",
     },
-    presetCardActive: { borderColor: Color.gold },
+    presetCardActive: { borderColor: Color.gold, borderWidth: 2 },
     presetIcon: { fontSize: 22 },
     presetName: { fontSize: 14, fontWeight: "600", color: Color.textPrimary, marginTop: 4, textAlign: "center" },
     presetMeta: { fontSize: 12, color: Color.textFaint, marginTop: 2 },

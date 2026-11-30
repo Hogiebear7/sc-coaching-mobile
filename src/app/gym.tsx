@@ -23,7 +23,6 @@ const GYM = {
   email: "info@sandccoaching.com",
   phone: "083 007 9025",
   phoneHref: "+353830079025",
-  mapsQuery: "S&C Performance Coaching, Navan, Co. Meath",
   googleProfile: "https://share.google/Hc6GQeDNDR6p3RaDj",
   googleReview: "https://g.page/r/CS9ctl_Yb8GoEBM/review",
 };
@@ -115,10 +114,9 @@ export default function GymScreen() {
         <View style={styles.section}>
           <SectionTitle title="Find us" />
           <SnowBox style={styles.card}>
-            <ContactRow icon="location-outline" label={GYM.location} sub="Open in Maps" onPress={() => open(`https://maps.google.com/?q=${encodeURIComponent(GYM.mapsQuery)}`)} />
+            <ContactRow icon="location-outline" label={GYM.location} sub="Directions, photos and hours on Google" onPress={() => open(GYM.googleProfile)} />
             <ContactRow icon="call-outline" label={GYM.phone} sub="Call us" onPress={() => open(`tel:${GYM.phoneHref}`)} divider />
             <ContactRow icon="mail-outline" label={GYM.email} sub="Email us" onPress={() => open(`mailto:${GYM.email}`)} divider />
-            <ContactRow icon="logo-google" label="Find us on Google" sub="See photos, hours and reviews" onPress={() => open(GYM.googleProfile)} divider />
             <ContactRow icon="star-outline" label="Leave us a review" sub="Tell others what training here is like" onPress={() => open(GYM.googleReview)} divider />
           </SnowBox>
         </View>

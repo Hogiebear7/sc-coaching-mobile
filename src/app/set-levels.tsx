@@ -184,9 +184,9 @@ const useStyles = makeLegacyStyles((Color) =>
       borderRadius: Radius.pill,
       padding: 2, backgroundColor: Color.surface2 },
     windowChip: { borderRadius: Radius.pill, paddingHorizontal: Spacing.sm, paddingVertical: 6, minHeight: 40, justifyContent: "center" },
-    windowChipActive: { backgroundColor: "rgba(85,196,254,0.15)" },
+    windowChipActive: { backgroundColor: Color.gold },
     windowChipText: { fontSize: 13, fontWeight: "500", color: Color.textMuted },
-    windowChipTextActive: { color: Color.accentData },
+    windowChipTextActive: { color: Color.goldForeground },
     emptyCard: {
       marginTop: Spacing.lg,
       borderRadius: Radius.lg,

@@ -234,7 +234,7 @@ const useStyles = makeLegacyStyles((Color) =>
     centerFill: { alignItems: "center", justifyContent: "center", padding: Spacing.xl },
     plans: { gap: Spacing.sm },
     planRow: { flexDirection: "row", alignItems: "center", gap: Spacing.md, padding: Spacing.md, borderRadius: Radius.md, borderWidth: 1, borderColor: Color.borderSubtle, backgroundColor: Color.surface1 },
-    planRowActive: { borderColor: Color.goldBorder, backgroundColor: Color.goldWeak },
+    planRowActive: { borderColor: Color.gold, borderWidth: 2, backgroundColor: Color.goldWeak },
     planTitle: { fontSize: FontSize.base, fontWeight: "600", color: Color.textPrimary },
     planPeriod: { fontSize: FontSize.sm, color: Color.textMuted },
     planPrice: { fontSize: FontSize.md, fontWeight: "700", color: Color.textPrimary },

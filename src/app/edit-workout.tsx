@@ -26,6 +26,7 @@ import {
   type ExerciseSection,
   type WorkoutSetType,
 } from "@/lib/queries/workouts";
+import { weightForNewSet } from "@/lib/set-weights";
 import { formatAsKg, formatDuration, getPersonalExerciseNames, parseDuration, todayDateString } from "@/lib/workout-formatters";
 import { makeLegacyStyles, useLegacyColors } from "@/lib/theme";
 
@@ -214,7 +215,7 @@ export default function EditWorkoutScreen() {
   function addSetRow(rowKey: string) {
     tapFeedback();
     setExerciseRows((prev) =>
-      prev.map((r) => (r.key === rowKey ? { ...r, setRows: [...r.setRows, newEditSetRow(r.setRows[0]?.setType)] } : r))
+      prev.map((r) => (r.key === rowKey ? { ...r, setRows: [...r.setRows, { ...newEditSetRow(r.setRows[0]?.setType), weight: weightForNewSet(r.setRows) }] } : r))
     );
   }
 

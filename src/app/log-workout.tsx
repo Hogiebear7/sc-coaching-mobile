@@ -78,6 +78,7 @@ import {
   type WorkoutFormat,
 } from "@/lib/workout-draft";
 import type { WorkoutSummaryData } from "@/app/workout-summary";
+import { exercisesWithMissingWeight, weightForNewSet } from "@/lib/set-weights";
 import { setPendingWorkoutSummary } from "@/lib/workout-summary-handoff";
 import { setPendingWorkoutTemplateSeed } from "@/lib/workout-template-seed";
 import { makeLegacyStyles, useLegacyColors } from "@/lib/theme";
@@ -1180,7 +1181,8 @@ export default function LogWorkoutScreen() {
     lastTouchedKey.current = rowKey;
     tapFeedback();
     update({
-      exerciseRows: exerciseRows.map((r) => (r.key === rowKey ? { ...r, setRows: [...r.setRows, newSetRow(r.defaultSetType)] } : r)),
+      // A new set starts with the weight of the set above it, so only the reps need typing.
+      exerciseRows: exerciseRows.map((r) => (r.key === rowKey ? { ...r, setRows: [...r.setRows, { ...newSetRow(r.defaultSetType), weight: weightForNewSet(r.setRows) }] } : r)),
     });
   }
   function removeSetRow(rowKey: string, setKey: string) {
@@ -1284,6 +1286,7 @@ export default function LogWorkoutScreen() {
   // Validates and opens the "How did that feel?" prompt — the actual save
   // (handleSubmit) fires from there, whether the member fills in an RPE or
   // taps Skip, so every format gets asked the same way.
+  const skipMissingWeightCheck = useRef(false);
   function handleLogPress() {
     setError(null);
     if (!title.trim() || !date.trim()) {
@@ -1294,6 +1297,26 @@ export default function LogWorkoutScreen() {
     // keyboard + KeyboardAvoidingView are mid-adjustment) is a known rough
     // edge on Android — dismiss first so the modal opens onto a settled
     // screen.
+    // Warn (once, with a way straight through) when a set has reps but no weight: the grey number in an empty box is only a suggestion and is not saved.
+    const missingWeight = exercisesWithMissingWeight(exerciseRows);
+    if (missingWeight.length > 0 && !skipMissingWeightCheck.current) {
+      Alert.alert(
+        "Some sets have no weight",
+        `${missingWeight.slice(0, 3).join(", ")}${missingWeight.length > 3 ? " and more" : ""} ${missingWeight.length === 1 ? "has" : "have"} sets with reps but no weight, so your history will only show the reps. The grey number in an empty box is a suggestion and is not saved. Tap BW if it was a bodyweight set.`,
+        [
+          { text: "Go back and add", style: "cancel" },
+          {
+            text: "Log anyway",
+            onPress: () => {
+              skipMissingWeightCheck.current = true;
+              handleLogPress();
+              skipMissingWeightCheck.current = false;
+            },
+          },
+        ]
+      );
+      return;
+    }
     Keyboard.dismiss();
     if (draft.format === "hyrox") setRoxText(draft.hyroxSession.roxzoneSecs ? hyroxClock(draft.hyroxSession.roxzoneSecs) : "");
     setFeelModalOpen(true);

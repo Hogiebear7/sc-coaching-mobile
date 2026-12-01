@@ -3,11 +3,12 @@ import { useRouter } from "expo-router";
 import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
 import { launchCameraAsync, launchImageLibraryAsync, useCameraPermissions } from "expo-image-picker";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { CameraPermissionDenied } from "@/components/nutrition/CameraPermissionGate";
 import { Button } from "@/components/ui/Button";
+import { KeyboardAwareScroll } from "@/components/ui/KeyboardAwareScroll";
 import { Card } from "@/components/ui/Card";
 import { Radius, Spacing } from "@/constants/theme";
 import { ApiError } from "@/lib/api-client";
@@ -145,7 +146,7 @@ export default function TrackerImportScreen() {
           <View style={{ width: 36 }} />
         </View>
 
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <KeyboardAwareScroll contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           {hasNothing ? (
             <Text style={styles.subhead}>We couldn&apos;t make out any stats in that photo — try a clearer, well-lit shot of the summary screen.</Text>
           ) : (
@@ -251,7 +252,7 @@ export default function TrackerImportScreen() {
           <Pressable onPress={() => setStage("start")} style={styles.manualLink}>
             <Text style={styles.manualLinkText}>Retake photo</Text>
           </Pressable>
-        </ScrollView>
+        </KeyboardAwareScroll>
       </SafeAreaView>
     );
   }

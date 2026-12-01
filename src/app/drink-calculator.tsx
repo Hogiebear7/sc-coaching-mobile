@@ -1,10 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/Button";
+import { KeyboardAwareScroll } from "@/components/ui/KeyboardAwareScroll";
 import { Card } from "@/components/ui/Card";
 import { IconSelect } from "@/components/ui/IconSelect";
 import { Segmented } from "@/components/ui/Segmented";
@@ -255,7 +256,7 @@ export default function DrinkCalculatorScreen() {
           <Button title="Retry" onPress={() => refetch()} variant="secondary" style={{ marginTop: Spacing.md }} />
         </View>
       ) : (
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <KeyboardAwareScroll contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <Text style={styles.fieldLabel}>Sport</Text>
           <IconSelect
             value={sport}
@@ -470,7 +471,7 @@ export default function DrinkCalculatorScreen() {
             Guidance for healthy adult athletes — not medical or dietetic advice. Trial the mix in training before
             using it on match or race day.
           </Text>
-        </ScrollView>
+        </KeyboardAwareScroll>
       )}
     </SafeAreaView>
   );

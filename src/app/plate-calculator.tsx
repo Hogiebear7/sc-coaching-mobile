@@ -1,10 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Card } from "@/components/ui/Card";
+import { KeyboardAwareScroll } from "@/components/ui/KeyboardAwareScroll";
 import { figure, Radius, Spacing, iosTallLine } from "@/constants/theme";
 import { tapFeedback } from "@/lib/haptics";
 import {
@@ -76,7 +77,7 @@ export default function PlateCalculatorScreen() {
         <View style={{ width: 36 }} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+      <KeyboardAwareScroll contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.unitRow}>
           <Pressable onPress={() => switchUnit("kg")} style={[styles.unitChip, unit === "kg" && styles.unitChipActive]}>
             <Text style={[styles.unitChipText, unit === "kg" && styles.unitChipTextActive]}>kg</Text>
@@ -179,7 +180,7 @@ export default function PlateCalculatorScreen() {
         ) : (
           <Text style={styles.emptyText}>Enter a target weight to see the plate breakdown.</Text>
         )}
-      </ScrollView>
+      </KeyboardAwareScroll>
     </SafeAreaView>
   );
 }

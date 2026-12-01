@@ -1,10 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/Button";
+import { KeyboardAwareScroll } from "@/components/ui/KeyboardAwareScroll";
 import { Card } from "@/components/ui/Card";
 import { API_BASE_URL } from "@/constants/config";
 import { Radius, Spacing } from "@/constants/theme";
@@ -81,7 +82,7 @@ export default function StaffMemberScreen() {
           <Button title="Retry" onPress={() => refetch()} variant="secondary" style={{ marginTop: Spacing.md }} />
         </View>
       ) : (
-        <ScrollView contentContainerStyle={styles.scroll}>
+        <KeyboardAwareScroll contentContainerStyle={styles.scroll}>
           <Text style={styles.name}>{data.fullName ?? data.email}</Text>
           <Text style={styles.email}>{data.email}</Text>
 
@@ -392,7 +393,7 @@ export default function StaffMemberScreen() {
           </Card>
           </>
           )}
-        </ScrollView>
+        </KeyboardAwareScroll>
       )}
     </SafeAreaView>
   );

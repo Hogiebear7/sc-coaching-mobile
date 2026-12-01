@@ -1,10 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Card } from "@/components/ui/Card";
+import { KeyboardAwareScroll } from "@/components/ui/KeyboardAwareScroll";
 import { Spacing } from "@/constants/theme";
 import { tapFeedback } from "@/lib/haptics";
 import { useWorkouts } from "@/lib/queries/workouts";
@@ -74,7 +75,7 @@ export default function WorkoutRecordsScreen() {
           <Text style={styles.emptyText}>No records yet — log a workout to start setting them.</Text>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <KeyboardAwareScroll contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={styles.search}>
             <Ionicons name="search" size={18} color={Color.textMuted} />
             <TextInput
@@ -146,7 +147,7 @@ export default function WorkoutRecordsScreen() {
               </View>
             </Card>
           ))}
-        </ScrollView>
+        </KeyboardAwareScroll>
       )}
     </SafeAreaView>
   );

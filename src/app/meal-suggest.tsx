@@ -7,7 +7,6 @@ import {
   ActivityIndicator,
   Image,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -16,6 +15,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/Button";
+import { KeyboardAwareScroll } from "@/components/ui/KeyboardAwareScroll";
 import { Card } from "@/components/ui/Card";
 import { CameraPermissionDenied, CameraUnavailable } from "@/components/nutrition/CameraPermissionGate";
 import { Radius, Spacing } from "@/constants/theme";
@@ -420,15 +420,15 @@ export default function MealSuggestScreen() {
       </View>
 
       {stage === "results" ? (
-        <ScrollView contentContainerStyle={styles.scroll}>
+        <KeyboardAwareScroll contentContainerStyle={styles.scroll}>
           <Text style={styles.subhead}>A few ideas from what you&apos;ve got.</Text>
           {suggestions.map((s) => (
             <SuggestionCard key={s.title} suggestion={s} />
           ))}
           <Button title="Try again" variant="secondary" onPress={handleReset} style={{ marginTop: Spacing.sm }} />
-        </ScrollView>
+        </KeyboardAwareScroll>
       ) : stage === "confirm" ? (
-        <ScrollView contentContainerStyle={styles.scroll}>
+        <KeyboardAwareScroll contentContainerStyle={styles.scroll}>
           <Text style={styles.subhead}>
             {ocrWasWeak
               ? "Couldn't read much off that photo — add what you bought below."
@@ -485,7 +485,7 @@ export default function MealSuggestScreen() {
             style={{ marginTop: Spacing.md }}
           />
           <Button title="Retake photo" variant="secondary" onPress={handleReset} style={{ marginTop: Spacing.sm }} />
-        </ScrollView>
+        </KeyboardAwareScroll>
       ) : (
         <>
           <View style={styles.modeToggle}>

@@ -1,10 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AdultConfirmSheet } from "@/components/ui/AdultConfirmSheet";
+import { KeyboardAwareScroll } from "@/components/ui/KeyboardAwareScroll";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ChallengeList } from "@/components/ui/ChallengeList";
@@ -152,7 +153,7 @@ export default function CommunityGymScreen() {
           </Card>
         </View>
       ) : (
-        <ScrollView
+        <KeyboardAwareScroll
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
           refreshControl={<RefreshControl refreshing={feed.isRefetching} onRefresh={refresh} tintColor={Color.gold} />}
@@ -285,7 +286,7 @@ export default function CommunityGymScreen() {
               </>
             )}
           </View>
-        </ScrollView>
+        </KeyboardAwareScroll>
       )}
 
       <GymCommentSheet visible={commentsFor !== null} onClose={() => setCommentsFor(null)} postId={commentsFor ?? ""} />

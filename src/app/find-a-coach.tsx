@@ -2,10 +2,11 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { BrandMark } from "@/components/ui/BrandMark";
+import { KeyboardAwareScroll } from "@/components/ui/KeyboardAwareScroll";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { TextField } from "@/components/ui/TextField";
@@ -23,6 +24,7 @@ import {
   type NearbyGym,
   type RadiusKm,
 } from "@/lib/queries/gyms";
+import { formatGymCode } from "@/lib/gym-code";
 import { makeLegacyStyles, useLegacyColors } from "@/lib/theme";
 import { CAN_SELL_DIGITAL_PLAN, DIGITAL_PLAN_ROUTE } from "@/lib/upsell-config";
 
@@ -215,7 +217,7 @@ export default function FindACoachScreen() {
         <View style={{ width: 36 }} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <KeyboardAwareScroll contentContainerStyle={styles.scroll}>
         <BrandMark height={22} style={styles.logo} />
         <Text style={styles.title}>Gyms and coaches near you</Text>
         <Text style={styles.hint}>
@@ -226,7 +228,8 @@ export default function FindACoachScreen() {
           <TextField
             label="Have a gym code?"
             value={codeInput}
-            onChangeText={(v) => { setCodeInput(v); setCodeGym(null); byCode.reset(); }}
+            onChangeText={(v) => { setCodeInput((prev) => formatGymCode(v, prev)); setCodeGym(null); byCode.reset(); }}
+            maxLength={9}
             placeholder="For example 1a2b-3c4d"
             autoCapitalize="none"
             autoCorrect={false}
@@ -363,7 +366,7 @@ export default function FindACoachScreen() {
           <Text style={styles.ownerLinkTitle}>Own a gym?</Text>
           <Text style={styles.ownerLinkSub}>Set it up on our website: your own logo, colours, classes, community and coach messaging.</Text>
         </Pressable>
-      </ScrollView>
+      </KeyboardAwareScroll>
     </SafeAreaView>
   );
 }

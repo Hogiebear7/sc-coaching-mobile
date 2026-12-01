@@ -33,6 +33,31 @@ export function registerAiConsentHandler(handler: (() => Promise<boolean>) | nul
   askAiConsent = handler;
 }
 
+// If the prompt never appears or is never answered (seen on an iPhone: the screen sat on a spinner for good), the request gives up after this long instead of waiting for ever.
+const CONSENT_WAIT_MS = 60_000;
+export const CONSENT_UNANSWERED_MESSAGE = "We couldn't show the AI permission prompt. Close this screen, open it again and tap Allow when it asks.";
+/** Asks the member for AI consent through the root prompt. Resolves true (allowed), false (declined) or null (the prompt was never answered in time). */
+export async function requestAiConsent(): Promise<boolean | null> {
+  if (!askAiConsent) return null;
+  return Promise.race([askAiConsent(), new Promise<null>((resolve) => setTimeout(() => resolve(null), CONSENT_WAIT_MS))]);
+}
+
+// A request that gets no answer at all must fail with a plain message rather than leave a spinner for good. AI calls can legitimately take a while, so the limit is generous.
+const REQUEST_TIMEOUT_MS = 90_000;
+export const REQUEST_TIMEOUT_MESSAGE = "That took too long. Check your connection and try again.";
+async function fetchWithTimeout(url: string, init: RequestInit): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } catch (e) {
+    if (controller.signal.aborted) throw new ApiError(0, REQUEST_TIMEOUT_MESSAGE);
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // A feature that is part of the App Subscription: the server answers 403 with "upgrade_required" (or "ai_upgrade_required" for AI) before doing any
 // work. The root UpgradeHost registers a handler that explains it; the request still fails, with the server's own friendly message.
 export const UPGRADE_CODES: ReadonlySet<string> = new Set(["upgrade_required", "ai_upgrade_required"]);
@@ -60,12 +85,13 @@ export async function apiFetch<T>(
 
   let res: Response;
   try {
-    res = await fetch(`${API_BASE_URL}${path}`, {
+    res = await fetchWithTimeout(`${API_BASE_URL}${path}`, {
       method,
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
-  } catch {
+  } catch (e) {
+    if (e instanceof ApiError) throw e;
     throw new ApiError(0, "Can't reach the server. Check your connection and try again.");
   }
 
@@ -78,8 +104,9 @@ export async function apiFetch<T>(
 
   if (!res.ok) {
     if (isConsentRefusal(res.status, json) && askAiConsent && !retriedAfterConsent) {
-      if (await askAiConsent()) return apiFetch<T>(path, options, true);
-      throw new ApiError(403, AI_DECLINED_MESSAGE);
+      const answer = await requestAiConsent();
+      if (answer) return apiFetch<T>(path, options, true);
+      throw new ApiError(403, answer === null ? CONSENT_UNANSWERED_MESSAGE : AI_DECLINED_MESSAGE);
     }
     if (res.status === 401 && !skipAuth) {
       await clearToken();
@@ -116,12 +143,13 @@ export async function apiFetchText(
 
   let res: Response;
   try {
-    res = await fetch(`${API_BASE_URL}${path}`, {
+    res = await fetchWithTimeout(`${API_BASE_URL}${path}`, {
       method: "POST",
       headers,
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     });
-  } catch {
+  } catch (e) {
+    if (e instanceof ApiError) throw e;
     throw new ApiError(0, "Can't reach the server. Check your connection and try again.");
   }
 
@@ -135,7 +163,9 @@ export async function apiFetchText(
       // Not JSON — keep the generic message.
     }
     if (isConsentRefusal(res.status, parsed) && askAiConsent && !retriedAfterConsent) {
-      if (await askAiConsent()) return apiFetchText(path, options, true);
+      const answer = await requestAiConsent();
+      if (answer) return apiFetchText(path, options, true);
+      if (answer === null) throw new ApiError(403, CONSENT_UNANSWERED_MESSAGE);
       throw new ApiError(403, AI_DECLINED_MESSAGE);
     }
     if (res.status === 401) {

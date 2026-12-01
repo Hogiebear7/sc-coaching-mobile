@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Card } from "@/components/ui/Card";
 import { Collapsible } from "@/components/ui/Collapsible";
-import { figure, headline, Radius, Spacing } from "@/constants/theme";
+import { figure, headline, Radius, Spacing, iosTallLine } from "@/constants/theme";
 import {
   formatDueDate,
   PREGNANCY_TOTAL_DAYS,
@@ -204,7 +204,7 @@ const useStyles = makeLegacyStyles((Color) =>
 
     summary: { marginTop: Spacing.sm, borderRadius: Radius.md, backgroundColor: Color.surface1, padding: Spacing.md },
     summaryTop: { flexDirection: "row", alignItems: "center" },
-    summaryFigure: { ...figure(30, "700"), color: Color.textPrimary },
+    summaryFigure: { ...figure(30, "700"), ...iosTallLine(30), color: Color.textPrimary },
     summaryLabel: { fontSize: 13, color: Color.textMuted, marginTop: 2 },
   })
 );

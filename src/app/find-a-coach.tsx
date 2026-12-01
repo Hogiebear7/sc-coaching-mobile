@@ -84,10 +84,13 @@ function GymRow({ gym }: { gym: NearbyGym }) {
             <Text style={styles.gymActionText}>Call</Text>
           </Pressable>
         ) : null}
-        <Pressable onPress={() => Linking.openURL(`mailto:${gym.contactEmail}`)} style={styles.gymActionButton}>
-          <Ionicons name="mail-outline" size={14} color={Color.gold} />
-          <Text style={styles.gymActionText}>Email</Text>
-        </Pressable>
+        {/* A gym can hide its email or its phone number (never both), so either button may be missing. */}
+        {gym.contactEmail ? (
+          <Pressable onPress={() => Linking.openURL(`mailto:${gym.contactEmail}`)} style={styles.gymActionButton}>
+            <Ionicons name="mail-outline" size={14} color={Color.gold} />
+            <Text style={styles.gymActionText}>Email</Text>
+          </Pressable>
+        ) : null}
       </View>
     </Card>
   );

@@ -10,7 +10,7 @@ import { ExtrasCard } from "@/components/nutrition/ExtrasCard";
 import { MicronutrientsCard } from "@/components/nutrition/MicronutrientsCard";
 import { NutritionPlanPanel } from "@/components/nutrition/NutritionPlanPanel";
 import { Collapsible } from "@/components/ui/Collapsible";
-import { LiveColor as Color, figure, Radius, Spacing } from "@/constants/theme";
+import { LiveColor as Color, figure, Radius, Spacing, iosTallLine } from "@/constants/theme";
 import { useNutritionDiary, useMyNutritionTarget, useWeeklyNutritionTargets, type ResolvedNutritionTarget } from "@/lib/queries/nutrition-diary";
 import { selectionFeedback } from "@/lib/haptics";
 import { todayDateString } from "@/lib/workout-formatters";
@@ -308,7 +308,7 @@ const useStyles = makeLegacyStyles((Color) =>
     fuelDayLabel: { fontSize: 15, fontWeight: "600", color: Color.textSecondary, marginBottom: Spacing.sm },
     ringWrap: { marginVertical: Spacing.sm },
     ringCenter: { flex: 1, alignItems: "center", justifyContent: "center" },
-    ringValue: { ...figure(38), color: Color.textPrimary },
+    ringValue: { ...figure(38), ...iosTallLine(38), color: Color.textPrimary },
     ringSuffix: { fontSize: 13, color: Color.textMuted, marginTop: 2 },
     sourceText: { fontSize: 13, color: Color.textFaint, textAlign: "center", marginTop: Spacing.xs },
     macroBlock: { width: "100%", marginTop: Spacing.lg, gap: Spacing.md },

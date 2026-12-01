@@ -18,7 +18,7 @@
     },
     "android": {
       "package": "com.sandcperformancecoaching.app",
-      "versionCode": 112,
+      "versionCode": 113,
       "adaptiveIcon": {
         "backgroundColor": "#0a1526",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

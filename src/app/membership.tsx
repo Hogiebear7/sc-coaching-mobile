@@ -5,7 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { figure, Radius, Spacing } from "@/constants/theme";
+import { figure, Radius, Spacing, iosTallLine } from "@/constants/theme";
 import { tapFeedback } from "@/lib/haptics";
 import { useMembership } from "@/lib/queries/membership";
 import { makeLegacyStyles, useLegacyColors } from "@/lib/theme";
@@ -186,7 +186,7 @@ const useStyles = makeLegacyStyles((Color) =>
     planMeta: { fontSize: 14, color: Color.textMuted, marginTop: Spacing.sm },
     statsRow: { flexDirection: "row", gap: Spacing.sm, marginBottom: Spacing.md },
     statCard: { flex: 1, padding: Spacing.md, alignItems: "center" },
-    statValue: { ...figure(30), color: Color.gold },
+    statValue: { ...figure(30), ...iosTallLine(30), color: Color.gold },
     statLabel: { fontSize: 13, color: Color.textMuted, marginTop: 4 },
     warningCard: {
       flexDirection: "row",

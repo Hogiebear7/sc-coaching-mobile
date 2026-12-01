@@ -10,7 +10,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { MetricTile, PillButton, RoundIconButton, SectionTitle, TileGrid, WeekStrip } from "@/components/app/primitives";
 import { ContinueWorkoutPill } from "@/components/ui/ContinueWorkoutPill";
-import { AppRadius, AppSpace, appTitle, figure, Radius, readinessColor, Spacing } from "@/constants/theme";
+import { AppRadius, AppSpace, appTitle, figure, Radius, readinessColor, Spacing, iosTallLine } from "@/constants/theme";
 import { useAuth } from "@/lib/auth-context";
 import { useDayKey } from "@/lib/day-key";
 import { POST_SIGNUP_SETUP_KEY_PREFIX, POST_SIGNUP_TRIAL_OFFER_KEY_PREFIX } from "@/lib/post-signup-setup";
@@ -579,7 +579,7 @@ const useStyles = makeStyles((colors, dc, Color) =>
     nextCard: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: colors.surface, borderRadius: AppRadius.card, padding: 16, minHeight: 76 },
     nextTime: { width: 72, borderRadius: AppRadius.inner, backgroundColor: colors.control, paddingVertical: 8, alignItems: "center" },
     nextDay: { fontSize: 12, color: colors.textSecondary },
-    nextClock: { ...figure(26), color: colors.text },
+    nextClock: { ...figure(26), ...iosTallLine(26), color: colors.text },
     nextTitle: { fontSize: 17, fontWeight: "600", color: colors.text },
     nextMeta: { marginTop: 2, fontSize: 14, color: colors.textMuted },
 

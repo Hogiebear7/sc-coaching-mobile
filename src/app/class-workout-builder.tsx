@@ -27,9 +27,13 @@ import {
   useAddExerciseToLibrary,
   useClassWorkout,
   useSaveClassWorkout,
+  useSaveStaffWorkoutTemplate,
   useSendClassRecap,
+  useStaffClassCategories,
+  useStaffWorkoutTemplates,
   type ClassWorkoutExerciseEntry,
   type ClassWorkoutRunEntry,
+  type StaffWorkoutTemplate,
 } from "@/lib/queries/staff";
 import { OptionPicker, type PickerOption } from "@/components/ui/OptionPicker";
 import { FormatChoiceChip, FormatMiniField, FormatMovementCard } from "@/components/workout/FormatMovementCard";
@@ -226,6 +230,22 @@ function newTemplateRow(): TemplateRow {
   return { key: nextKey(), exerciseId: null, name: "", supersetGroup: null, perSide: false, unitMode: "weight", setRows: [newPlanSet(), newPlanSet(), newPlanSet(), newPlanSet()], order: null };
 }
 
+/** A saved template as rows on this screen: one row per set, the way the template stored it (the same weight and reps on each set). */
+function rowsFromTemplate(t: StaffWorkoutTemplate): TemplateRow[] {
+  if (t.exercises.length === 0) return [newTemplateRow()];
+  return t.exercises.map((e) => {
+    const count = Math.min(Math.max(e.sets ?? 3, 1), 20);
+    const setRows: PlanSet[] = Array.from({ length: count }, () => ({
+      ...newPlanSet(),
+      weight: e.weight ?? "",
+      reps: e.reps != null ? String(e.reps) : "",
+      repsRight: e.repsRight != null ? String(e.repsRight) : "",
+      repsLeft: e.repsLeft != null ? String(e.repsLeft) : "",
+    }));
+    return { key: nextKey(), exerciseId: e.exerciseId ?? null, name: e.name, supersetGroup: e.supersetGroup ?? null, perSide: e.perSide === true, unitMode: inferUnit(setRows.map((r) => r.weight)), setRows, order: null };
+  });
+}
+
 function inferUnit(weights: string[]): UnitMode {
   const filled = weights.map((w) => w.trim()).filter(Boolean);
   if (filled.length === 0) return "weight";
@@ -333,6 +353,15 @@ export default function ClassWorkoutBuilderScreen() {
   const [memberNotes, setMemberNotes] = useState<Record<string, string>>({});
   const [openMember, setOpenMember] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
+  // Templates: pick a saved one to fill in this workout, or save this workout's exercises as a template for other classes.
+  const templates = useStaffWorkoutTemplates();
+  const classCategories = useStaffClassCategories();
+  const saveTemplate = useSaveStaffWorkoutTemplate();
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [saveOpen, setSaveOpen] = useState(false);
+  const [templateName, setTemplateName] = useState("");
+  const [templateCats, setTemplateCats] = useState<string[]>([]);
+  const [templateError, setTemplateError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -344,6 +373,56 @@ export default function ClassWorkoutBuilderScreen() {
     setMemberNotes(Object.fromEntries(data.checkedIn.map((m) => [m.userId, m.existingNotes ?? ""])));
     setHydrated(true);
   }, [data, hydrated]);
+
+  const hasExercises = template.some((r) => r.name.trim() !== "");
+
+  function applySavedTemplate(t: StaffWorkoutTemplate) {
+    const apply = () => {
+      setTemplate(rowsFromTemplate(t));
+      if (t.notes && !workoutNotes.trim()) setWorkoutNotes(t.notes);
+      setPickerOpen(false);
+      successFeedback();
+    };
+    if (!hasExercises) return apply();
+    Alert.alert("Replace the exercises?", `This swaps the exercises below for "${t.name}". Your cardio and notes stay.`, [
+      { text: "Cancel", style: "cancel" },
+      { text: "Replace", style: "destructive", onPress: apply },
+    ]);
+  }
+
+  async function handleSaveTemplate() {
+    const name = templateName.trim();
+    if (!name) return setTemplateError("Give the template a name.");
+    if (templateCats.length === 0) return setTemplateError("Pick at least one class type.");
+    const exercises = cleanLonelySupersets(template, cardio)
+      .exerciseRows.filter((r) => r.name.trim() !== "")
+      .map((r) => {
+        const first = r.setRows[0];
+        const num = (v: string | undefined) => (v && /^\d+$/.test(v.trim()) ? Number(v.trim()) : null);
+        return {
+          exerciseId: r.exerciseId,
+          name: r.name.trim(),
+          weight: (first?.weight ?? "").trim(),
+          reps: r.perSide ? null : num(first?.reps),
+          sets: r.setRows.length,
+          supersetGroup: r.supersetGroup,
+          perSide: r.perSide,
+          repsRight: r.perSide ? num(first?.repsRight) : null,
+          repsLeft: r.perSide ? num(first?.repsLeft) : null,
+        };
+      });
+    if (exercises.length === 0) return setTemplateError("Add at least one exercise first.");
+    setTemplateError(null);
+    try {
+      await saveTemplate.mutateAsync({ name, categories: templateCats, notes: workoutNotes.trim(), exercises });
+      successFeedback();
+      setSaveOpen(false);
+      setTemplateName("");
+      setMessage(`Saved "${name}" as a template.`);
+    } catch (e) {
+      setTemplateError(e instanceof ApiError ? e.message : "Could not save the template. Try again.");
+    }
+  }
 
   function updateTemplate(key: string, patch: Partial<TemplateRow>) {
     setTouchedKey(key);
@@ -760,6 +839,19 @@ export default function ClassWorkoutBuilderScreen() {
                 <Text style={styles.addChipText}>+ Add cardio</Text>
               </Pressable>
             </View>
+            <View style={[styles.addRow, { marginTop: Spacing.sm }]}>
+              <Pressable onPress={() => { setTemplateError(null); setPickerOpen(true); }} style={styles.addChip} accessibilityRole="button">
+                <Text style={styles.addChipText}>Use a template</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => { setTemplateError(null); setSaveOpen(true); }}
+                disabled={!hasExercises}
+                style={[styles.addChip, !hasExercises && { opacity: 0.45 }]}
+                accessibilityRole="button"
+              >
+                <Text style={styles.addChipText}>Save as template</Text>
+              </Pressable>
+            </View>
 
             <TextInput
               value={workoutNotes}
@@ -993,6 +1085,65 @@ export default function ClassWorkoutBuilderScreen() {
             </>
           )}
         </KeyboardAwareScroll>
+      <Modal visible={pickerOpen} transparent animationType="fade" onRequestClose={() => setPickerOpen(false)}>
+        <Pressable style={styles.timeBackdrop} onPress={() => setPickerOpen(false)}>
+          <BlurBackdrop />
+          <View style={[styles.timeCard, { maxHeight: "75%" }]} onStartShouldSetResponder={() => true}>
+            <Text style={styles.timeTitle}>Use a template</Text>
+            {templates.isLoading ? (
+              <ActivityIndicator color={Color.gold} style={{ marginVertical: Spacing.lg }} />
+            ) : (templates.data?.templates.length ?? 0) === 0 ? (
+              <Text style={styles.recapHint}>No templates yet. Fill in a workout, then press Save as template and it will be here next time.</Text>
+            ) : (
+              <KeyboardAwareScroll contentContainerStyle={{ gap: Spacing.sm, paddingVertical: Spacing.sm }}>
+                {templates.data!.templates.map((t) => (
+                  <Pressable key={t.id} onPress={() => applySavedTemplate(t)} style={styles.addChip} accessibilityRole="button">
+                    <Text style={styles.addChipText}>{t.name}</Text>
+                    <Text style={[styles.recapHint, { textAlign: "left" }]}>{t.exercises.length} exercise{t.exercises.length === 1 ? "" : "s"}</Text>
+                  </Pressable>
+                ))}
+              </KeyboardAwareScroll>
+            )}
+            <Button title="Close" variant="secondary" onPress={() => setPickerOpen(false)} style={{ marginTop: Spacing.md }} />
+          </View>
+        </Pressable>
+      </Modal>
+      <Modal visible={saveOpen} transparent animationType="fade" onRequestClose={() => setSaveOpen(false)}>
+        <Pressable style={styles.timeBackdrop} onPress={() => setSaveOpen(false)}>
+          <BlurBackdrop />
+          <View style={styles.timeCard} onStartShouldSetResponder={() => true}>
+            <Text style={styles.timeTitle}>Save as template</Text>
+            <TextInput
+              value={templateName}
+              onChangeText={setTemplateName}
+              placeholder="Template name, e.g. Lower body strength"
+              placeholderTextColor={Color.textFaint}
+              maxLength={80}
+              style={inputStyleBase()}
+            />
+            <Text style={[styles.recapHint, { textAlign: "left", marginTop: Spacing.sm }]}>Which class types is it for?</Text>
+            <View style={[styles.addRow, { marginTop: Spacing.xs }]}>
+              {(classCategories.data ?? []).map((c) => {
+                const on = templateCats.includes(c.slug);
+                return (
+                  <Pressable
+                    key={c.slug}
+                    onPress={() => setTemplateCats((prev) => (on ? prev.filter((x) => x !== c.slug) : [...prev, c.slug]))}
+                    style={[styles.addChip, on && { borderColor: Color.gold }]}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                  >
+                    <Text style={[styles.addChipText, on && { color: Color.textPrimary }]}>{c.name}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            {templateError ? <Text style={[styles.recapHint, { color: Color.danger }]}>{templateError}</Text> : null}
+            <Button title={saveTemplate.isPending ? "Saving…" : "Save template"} onPress={handleSaveTemplate} disabled={saveTemplate.isPending} style={{ marginTop: Spacing.md }} />
+            <Button title="Cancel" variant="secondary" onPress={() => setSaveOpen(false)} style={{ marginTop: Spacing.sm }} />
+          </View>
+        </Pressable>
+      </Modal>
       <Modal visible={timeTarget !== null} transparent animationType="fade" onRequestClose={() => setTimeTarget(null)}>
         <Pressable style={styles.timeBackdrop} onPress={() => setTimeTarget(null)}>
           <BlurBackdrop />

@@ -6,7 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { StatCard } from "@/components/ui/StatCard";
-import { LiveColor as Color, figure, Spacing } from "@/constants/theme";
+import { LiveColor as Color, figure, Spacing, iosTallLine } from "@/constants/theme";
 import { useWorkoutReview, type WorkoutScoreBreakdown } from "@/lib/queries/workouts";
 import { makeLegacyStyles, useLegacyColors } from "@/lib/theme";
 
@@ -273,7 +273,7 @@ const useStyles = makeLegacyStyles((Color) =>
       borderBottomWidth: 1,
       borderBottomColor: Color.borderSubtle,
     },
-    scoreTotal: { ...figure(48, "700") },
+    scoreTotal: { ...figure(48, "700"), ...iosTallLine(48) },
     scoreOutOf: { fontSize: 16, color: Color.textFaint, marginRight: Spacing.sm },
     scoreBand: { fontSize: 14, fontWeight: "600" },
     scoreDetail: { fontSize: 13, color: Color.textFaint, marginTop: 2 },

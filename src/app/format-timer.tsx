@@ -1146,7 +1146,7 @@ const useStyles = makeLegacyStyles((Color) =>
       borderRadius: 22,
       alignItems: "center",
       justifyContent: "center", backgroundColor: Color.surface2 },
-    roundsValue: { ...figure(38), color: Color.textPrimary },
+    roundsValue: { ...figure(38), ...iosTallLine(38), color: Color.textPrimary },
     roundsLabel: { fontSize: 13, color: Color.textMuted },
     stepDashes: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 6, marginBottom: Spacing.md },
     stepDash: { width: 24, height: 11, borderRadius: 6, borderWidth: 1.5, backgroundColor: "transparent" },

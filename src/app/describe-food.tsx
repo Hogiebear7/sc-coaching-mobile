@@ -1,17 +1,19 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { KeyboardAwareScroll } from "@/components/ui/KeyboardAwareScroll";
 import { Radius, Spacing } from "@/constants/theme";
-import { ApiError } from "@/lib/api-client";
+import { AI_DECLINED_MESSAGE, apiFetch, ApiError, CONSENT_UNANSWERED_MESSAGE, requestAiConsent } from "@/lib/api-client";
 import { trackEvent } from "@/lib/analytics";
 import { tapFeedback } from "@/lib/haptics";
 import { useDescribeFoodText, type IdentifiedFoodItem } from "@/lib/queries/food-catalog";
+import { useAiConsent } from "@/lib/queries/ai-consent";
 import { useCreateFoodEntry, type MealType } from "@/lib/queries/nutrition-diary";
 import { todayDateString } from "@/lib/workout-formatters";
 import { pickExtras, type NutrientExtras } from "@/lib/nutrient-extras";
@@ -49,6 +51,8 @@ export default function DescribeFoodScreen() {
   const [error, setError] = useState<string | null>(null);
   const [describeError, setDescribeError] = useState<string | null>(null);
   const describeFood = useDescribeFoodText();
+  const consent = useAiConsent();
+  const queryClient = useQueryClient();
   const createEntry = useCreateFoodEntry();
 
   const effectiveDate = date || todayDateString();
@@ -58,6 +62,20 @@ export default function DescribeFoodScreen() {
     if (!text.trim() || stage === "interpreting") return;
     tapFeedback();
     setDescribeError(null);
+    Keyboard.dismiss();
+
+    // AI features need the member's consent. Ask now, while this typing screen is still showing, rather than from the middle of the "Reading that" screen: on an iPhone the prompt
+    // never appeared from there and the screen sat on its spinner for good.
+    if (consent.data?.granted !== true) {
+      const latest = await queryClient.fetchQuery({ queryKey: ["ai-consent"], queryFn: () => apiFetch<{ success: true; data: { granted: boolean } }>("/api/profile/ai-consent").then((r) => r.data), staleTime: 0 }).catch(() => null);
+      if (latest && latest.granted !== true) {
+        const answer = await requestAiConsent();
+        if (!answer) {
+          setDescribeError(answer === null ? CONSENT_UNANSWERED_MESSAGE : AI_DECLINED_MESSAGE);
+          return;
+        }
+      }
+    }
     setStage("interpreting");
 
     try {

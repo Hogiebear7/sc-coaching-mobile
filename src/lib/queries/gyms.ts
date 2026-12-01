@@ -10,7 +10,10 @@ export interface NearbyGym {
   contactEmail: string;
   contactPhone: string | null;
   addressLine: string;
-  distanceKm: number;
+  /** The gym's Eircode, when it has given one. */
+  eircode?: string | null;
+  /** Null when the gym was found by its gym code rather than by distance. */
+  distanceKm: number | null;
   recommended: boolean;
 }
 
@@ -39,6 +42,13 @@ export function useNearbyGyms(coords: { lat: number; lng: number } | null, radiu
         `/api/mobile/gyms/nearby?lat=${encodeURIComponent(coords!.lat)}&lng=${encodeURIComponent(coords!.lng)}&radiusKm=${radiusKm}`
       ).then((r) => r.data),
     enabled: coords !== null,
+  });
+}
+
+/** Find one gym from its 8-character gym code, for example 1a2b-3c4d (a gym shares its code on its posters and social media). */
+export function useGymByCode() {
+  return useMutation({
+    mutationFn: (code: string) => apiFetch<{ success: true; data: NearbyGym }>(`/api/mobile/gyms/by-code?code=${encodeURIComponent(code)}`).then((r) => r.data),
   });
 }
 

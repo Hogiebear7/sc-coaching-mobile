@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Animated, Easing } from "react-native";
 import Svg, { Circle, Defs, Line, RadialGradient, Stop } from "react-native-svg";
 
+import { useAppTheme } from "@/lib/theme";
+
 // Falling snow that reads as snow rather than dots on a conveyor belt.
 //
 // - Three depths. Far flakes are small, dim and slow; near flakes are bigger, brighter and faster, and a little soft. Different speeds at different depths is
@@ -10,6 +12,9 @@ import Svg, { Circle, Defs, Line, RadialGradient, Stop } from "react-native-svg"
 // - A slow shared gust pushes the whole field sideways and back, harder on near flakes than far ones.
 // - Flakes fade in at the top and out at the bottom instead of popping, and they start part-way down the screen, so snow is already falling when the screen opens.
 // - A near flake is occasionally a small six-armed crystal that turns slowly as it falls.
+//
+// On the light theme a white flake would vanish against the light screen, so each flake gets a soft cool-grey shadow (a faint ring or halo drawn in the same picture, so it
+// looks the same on iPhone and Android). The dark theme is unchanged.
 //
 // Everything runs on the native animation thread (transform and opacity only), about 30 flakes, never takes a touch. Reduced motion is handled by the caller.
 
@@ -73,9 +78,17 @@ function turnForever(value: Animated.Value, ms: number): () => void {
   };
 }
 
-function Crystal({ size }: { size: number }) {
+const SHADOW = "#5d7396";
+
+function Crystal({ size, light }: { size: number; light: boolean }) {
   return (
     <Svg width={size} height={size} viewBox="-10 -10 20 20">
+      {light
+        ? [0, 60, 120].map((a) => {
+            const r = (a * Math.PI) / 180;
+            return <Line key={`s${a}`} x1={Math.cos(r) * -9} y1={Math.sin(r) * -9 + 0.5} x2={Math.cos(r) * 9} y2={Math.sin(r) * 9 + 0.5} stroke={SHADOW} strokeOpacity={0.4} strokeWidth={3.2} strokeLinecap="round" />;
+          })
+        : null}
       {[0, 60, 120].map((a) => {
         const r = (a * Math.PI) / 180;
         return <Line key={a} x1={Math.cos(r) * -9} y1={Math.sin(r) * -9} x2={Math.cos(r) * 9} y2={Math.sin(r) * 9} stroke="#ffffff" strokeWidth={1.6} strokeLinecap="round" />;
@@ -84,23 +97,39 @@ function Crystal({ size }: { size: number }) {
   );
 }
 
+/** A small round flake. On the light theme it has a thin cool-grey edge and a soft shadow just under it. */
+function DotFlake({ size, light }: { size: number; light: boolean }) {
+  if (!light) return <Animated.View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: "#ffffff" }} />;
+  return (
+    <Svg width={size} height={size} viewBox="0 0 10 10">
+      <Circle cx="5" cy="6.3" r="4.1" fill={SHADOW} fillOpacity={0.34} />
+      <Circle cx="5" cy="5" r="3.9" fill="#ffffff" stroke={SHADOW} strokeOpacity={0.22} strokeWidth={0.6} />
+    </Svg>
+  );
+}
+
 /** A flake with a soft edge: a bright core fading to nothing, drawn once as a vector. */
-function SoftFlake({ size, id }: { size: number; id: string }) {
+function SoftFlake({ size, id, light }: { size: number; id: string; light: boolean }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 10 10">
       <Defs>
+        <RadialGradient id={`${id}s`} cx="50%" cy="50%" r="50%">
+          <Stop offset="0.55" stopColor={SHADOW} stopOpacity="0.32" />
+          <Stop offset="1" stopColor={SHADOW} stopOpacity="0" />
+        </RadialGradient>
         <RadialGradient id={id} cx="50%" cy="50%" r="50%">
           <Stop offset="0" stopColor="#ffffff" stopOpacity="1" />
           <Stop offset="0.45" stopColor="#ffffff" stopOpacity="0.85" />
           <Stop offset="1" stopColor="#ffffff" stopOpacity="0" />
         </RadialGradient>
       </Defs>
+      {light ? <Circle cx="5" cy="5.5" r="5" fill={`url(#${id}s)`} /> : null}
       <Circle cx="5" cy="5" r="5" fill={`url(#${id})`} />
     </Svg>
   );
 }
 
-function Flake({ index, layer, layerIndex, width, height, wind }: { index: number; layer: Layer; layerIndex: number; width: number; height: number; wind: Animated.Value }) {
+function Flake({ index, layer, layerIndex, width, height, wind, light }: { index: number; layer: Layer; layerIndex: number; width: number; height: number; wind: Animated.Value; light: boolean }) {
   const seed = layerIndex * 100 + index;
   const spec = useMemo(() => {
     const size = lerp(layer.size, rand(seed, 2));
@@ -165,19 +194,14 @@ function Flake({ index, layer, layerIndex, width, height, wind }: { index: numbe
         ],
       }}
     >
-      {spec.crystal ? (
-        <Crystal size={box} />
-      ) : layer.soft ? (
-        <SoftFlake size={box} id={`sf${seed}`} />
-      ) : (
-        <Animated.View style={{ width: box, height: box, borderRadius: box / 2, backgroundColor: "#ffffff" }} />
-      )}
+      {spec.crystal ? <Crystal size={box} light={light} /> : layer.soft ? <SoftFlake size={box} id={`sf${seed}`} light={light} /> : <DotFlake size={box} light={light} />}
     </Animated.View>
   );
 }
 
 export function SnowField({ width, height }: { width: number; height: number }) {
   // One slow gust shared by every flake: the whole field leans one way, then the other, over about 11 seconds.
+  const light = useAppTheme().scheme === "light";
   const [wind] = useState(() => new Animated.Value(0.5));
   useEffect(() => {
     return pingPong(wind, 5500, 0.5);
@@ -185,7 +209,7 @@ export function SnowField({ width, height }: { width: number; height: number }) 
 
   return (
     <>
-      {LAYERS.flatMap((layer, li) => Array.from({ length: layer.count }, (_, i) => <Flake key={`${li}-${i}`} index={i} layer={layer} layerIndex={li} width={width} height={height} wind={wind} />))}
+      {LAYERS.flatMap((layer, li) => Array.from({ length: layer.count }, (_, i) => <Flake key={`${li}-${i}`} index={i} layer={layer} layerIndex={li} width={width} height={height} wind={wind} light={light} />))}
     </>
   );
 }

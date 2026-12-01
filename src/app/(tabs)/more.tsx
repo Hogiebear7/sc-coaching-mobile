@@ -30,6 +30,7 @@ const GROUPS: { title: string; rows: Row[] }[] = [
     rows: [
       { label: "Messages", icon: "chatbubble-ellipses-outline", href: "/messages" },
       { label: "Our gym", icon: "location-outline", href: "/gym" },
+      { label: "Find a gym", icon: "search-outline", href: "/find-a-coach" },
       { label: "Membership", icon: "card-outline", href: "/membership" },
       { label: "Community", icon: "people-outline", href: "/community" },
       { label: "Notifications", icon: "notifications-outline", href: "/notifications" },

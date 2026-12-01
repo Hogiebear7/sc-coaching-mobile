@@ -17,6 +17,7 @@ import {
   DEFAULT_RADIUS_KM,
   isGeocodeCandidateList,
   useGeocodeLocation,
+  useGymByCode,
   useNearbyGyms,
   type GeocodeCandidate,
   type NearbyGym,
@@ -33,7 +34,8 @@ type Status = "idle" | "requesting" | "denied" | "ready" | "error";
 // stale device coords just because searchCoords happens to be readable too.
 type CoordsSource = "device" | "search" | null;
 
-function formatDistance(km: number): string {
+function formatDistance(km: number | null): string | null {
+  if (km === null) return null;
   return km < 1 ? "Less than 1 km away" : `${Math.round(km)} km away`;
 }
 
@@ -75,8 +77,8 @@ function GymRow({ gym }: { gym: NearbyGym }) {
       ) : null}
       <Text style={styles.gymName}>{gym.name}</Text>
       {gym.tagline ? <Text style={styles.gymTagline}>{gym.tagline}</Text> : null}
-      <Text style={styles.gymDistance}>{formatDistance(gym.distanceKm)}</Text>
-      <Text style={styles.gymAddress}>{gym.addressLine}</Text>
+      {formatDistance(gym.distanceKm) ? <Text style={styles.gymDistance}>{formatDistance(gym.distanceKm)}</Text> : null}
+      <Text style={styles.gymAddress}>{gym.addressLine}{gym.eircode ? `, ${gym.eircode}` : ""}</Text>
       <View style={styles.gymActions}>
         {gym.contactPhone ? (
           <Pressable onPress={() => Linking.openURL(`tel:${gym.contactPhone}`)} style={styles.gymActionButton}>
@@ -121,6 +123,20 @@ export default function FindACoachScreen() {
   const [candidates, setCandidates] = useState<GeocodeCandidate[] | null>(null);
   const { data: gyms, isLoading, isError, error } = useNearbyGyms(activeSearchCoords, radiusKm);
   const geocode = useGeocodeLocation();
+  // A gym can be found straight from its gym code (8 characters, like 1a2b-3c4d).
+  const byCode = useGymByCode();
+  const [codeInput, setCodeInput] = useState("");
+  const [codeGym, setCodeGym] = useState<NearbyGym | null>(null);
+  async function handleFindByCode() {
+    const code = codeInput.trim();
+    if (!code || byCode.isPending) return;
+    setCodeGym(null);
+    try {
+      setCodeGym(await byCode.mutateAsync(code));
+    } catch {
+      // byCode.error carries the message, shown under the box.
+    }
+  }
 
   async function requestLocation() {
     setStatus("requesting");
@@ -205,6 +221,22 @@ export default function FindACoachScreen() {
         <Text style={styles.hint}>
           Share your location to see the nearest S&C-network gyms and coaches, closest first.
         </Text>
+
+        <View style={styles.codeBox}>
+          <TextField
+            label="Have a gym code?"
+            value={codeInput}
+            onChangeText={(v) => { setCodeInput(v); setCodeGym(null); byCode.reset(); }}
+            placeholder="For example 1a2b-3c4d"
+            autoCapitalize="none"
+            autoCorrect={false}
+            onSubmitEditing={handleFindByCode}
+            returnKeyType="search"
+          />
+          <Button title={byCode.isPending ? "Finding…" : "Find gym"} onPress={handleFindByCode} variant="secondary" disabled={byCode.isPending || !codeInput.trim()} style={{ marginTop: Spacing.sm }} />
+          {byCode.isError ? <Text style={styles.errorText}>{byCode.error instanceof ApiError ? byCode.error.message : "Couldn't look that up. Check your connection and try again."}</Text> : null}
+          {codeGym ? <GymRow gym={codeGym} /> : null}
+        </View>
 
         {status === "requesting" ? (
           <View style={styles.centerFill}>
@@ -361,6 +393,7 @@ const useStyles = makeLegacyStyles((Color) =>
       marginBottom: Spacing.xl,
       lineHeight: 19,
     },
+    codeBox: { marginBottom: Spacing.lg },
     centerFill: { alignItems: "center", justifyContent: "center", paddingVertical: Spacing.xxl },
     // ~25% less vertical padding than centerFill — used for the denied/error
     // fallback specifically, since the search form now sits directly below it

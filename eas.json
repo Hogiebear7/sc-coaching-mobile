@@ -14,7 +14,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EAS_ACCOUNT_TARGET": "hogiebear777"
+        "EAS_ACCOUNT_TARGET": "sandcmails-team"
       }
     },
     "preview": {
@@ -27,7 +27,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EAS_ACCOUNT_TARGET": "hogiebear777",
+        "EAS_ACCOUNT_TARGET": "sandcmails-team",
         "EXPO_PUBLIC_UPSELL_MODE": "store_purchase"
       }
     },
@@ -48,13 +48,13 @@
         "buildType": "apk"
       },
       "env": {
-        "EAS_ACCOUNT_TARGET": "hogiebear777"
+        "EAS_ACCOUNT_TARGET": "sandcmails-team"
       }
     },
     "production": {
       "autoIncrement": true,
       "env": {
-        "EAS_ACCOUNT_TARGET": "hogiebear777",
+        "EAS_ACCOUNT_TARGET": "sandcmails-team",
         "EXPO_PUBLIC_UPSELL_MODE": "store_purchase"
       }
     },

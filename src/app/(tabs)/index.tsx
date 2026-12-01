@@ -404,6 +404,17 @@ export default function DashboardScreen() {
               <PillButton title="View" variant="secondary" onPress={() => router.push("/gym" as never)} />
             </View>
           )}
+          {/* A member with no gym (or looking for another) can search for any gym on the platform, or type a gym code. */}
+          {!access.gymMembership ? (
+            <Pressable onPress={() => router.push("/find-a-coach" as never)} style={[styles.nextCard, { marginTop: 10 }]} accessibilityRole="button" accessibilityLabel="Find a gym near you, or enter a gym code">
+              <Ionicons name="search-outline" size={22} color={colors.text} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.nextTitle}>Find a gym</Text>
+                <Text style={styles.nextMeta}>Search gyms near you, or enter a gym code.</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+            </Pressable>
+          ) : null}
           {/* Only where the member's gym has turned on check-in by scanning. */}
           {checkinMode !== "off" && access.gymMembership ? (
             <Pressable onPress={() => router.push("/checkin-scan" as never)} style={[styles.nextCard, { marginTop: 10 }]} accessibilityRole="button" accessibilityLabel="Scan to check in to your class">

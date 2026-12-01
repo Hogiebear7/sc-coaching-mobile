@@ -396,16 +396,18 @@ export default function DashboardScreen() {
               <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
             </Pressable>
           ) : (
-            <View style={styles.nextCard}>
+            // A member with no gym: the platform has many gyms now, so this offers the search (S&C shows in it, pinned first for anyone near Navan) rather than only S&C.
+            <Pressable onPress={() => router.push("/find-a-coach" as never)} style={styles.nextCard} accessibilityRole="button" accessibilityLabel="Find a gym near you, or enter a gym code">
+              <Ionicons name="search-outline" size={22} color={colors.text} />
               <View style={{ flex: 1 }}>
-                <Text style={styles.nextTitle}>Train with S&amp;C in Navan</Text>
-                <Text style={styles.nextMeta}>Small-group coaching, classes and memberships.</Text>
+                <Text style={styles.nextTitle}>Find a gym</Text>
+                <Text style={styles.nextMeta}>Search gyms near you, or enter a gym code.</Text>
               </View>
-              <PillButton title="View" variant="secondary" onPress={() => router.push("/gym" as never)} />
-            </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+            </Pressable>
           )}
-          {/* A member with no gym (or looking for another) can search for any gym on the platform, or type a gym code. */}
-          {!access.gymMembership ? (
+          {/* A member with an App Subscription but no gym can also search for a gym, or type a gym code. */}
+          {access.digital && !access.gymMembership ? (
             <Pressable onPress={() => router.push("/find-a-coach" as never)} style={[styles.nextCard, { marginTop: 10 }]} accessibilityRole="button" accessibilityLabel="Find a gym near you, or enter a gym code">
               <Ionicons name="search-outline" size={22} color={colors.text} />
               <View style={{ flex: 1 }}>

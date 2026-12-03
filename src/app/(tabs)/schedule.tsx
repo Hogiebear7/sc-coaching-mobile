@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, T
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { SectionTitle } from "@/components/app/primitives";
+import { classBorder, ClassExtras, ClassTint } from "@/components/ClassExtras";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ContinueWorkoutPill } from "@/components/ui/ContinueWorkoutPill";
@@ -77,7 +78,8 @@ function ClassRow({ item }: { item: ScheduleClass }) {
   }
 
   return (
-    <Card style={styles.classCard}>
+    <Card style={[styles.classCard, classBorder(item.colour)]}>
+      <ClassTint colour={item.colour} />
       <View style={styles.classRow}>
         <View style={styles.timeBlock}>
           <Text style={styles.timeText}>{item.startTime.split(":")[0]}</Text>
@@ -91,6 +93,7 @@ function ClassRow({ item }: { item: ScheduleClass }) {
           {item.blockReason ? <Text style={styles.blockReason}>{item.blockReason}</Text> : null}
         </View>
       </View>
+      <ClassExtras description={item.description} location={item.location} isOnline={item.isOnline} />
 
       <View style={styles.actionRow}>
         {item.isBookedByMe ? (
@@ -149,7 +152,8 @@ function PendingOfferCard({ item }: { item: ScheduleClass }) {
   }
 
   return (
-    <Card style={styles.offerCard}>
+    <Card style={[styles.offerCard, classBorder(item.colour)]}>
+      <ClassTint colour={item.colour} />
       <Text style={styles.offerTitle}>{item.title}</Text>
       <Text style={styles.offerMeta}>
         {formatDateLabel(item.date)} · {item.startTime}
@@ -181,12 +185,14 @@ function MyBookingRow({ booking, cancellable }: { booking: ScheduleUpcomingBooki
   const cancel = useCancelBooking();
 
   return (
-    <Card style={styles.myBookingCard}>
+    <Card style={[styles.myBookingCard, classBorder(booking.colour)]}>
+      <ClassTint colour={booking.colour} />
       <View style={{ flex: 1 }}>
         <Text style={styles.classTitle}>{booking.title}</Text>
         <Text style={styles.classMeta}>
           {formatDateLabel(booking.date)} · {booking.startTime}
         </Text>
+        {cancellable ? <ClassExtras description={booking.description} location={booking.location} /> : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
       </View>
       {cancellable ? (

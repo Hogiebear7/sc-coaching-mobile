@@ -23,6 +23,11 @@ export interface ScheduleClass {
   offerExpiresAt: string | null;
   isFull: boolean;
   blockReason: string | null;
+  // Optional extras; older servers don't send them. `location` holds an online link only when booked in.
+  description?: string | null;
+  location?: string | null;
+  isOnline?: boolean;
+  colour?: string | null;
 }
 
 export interface ScheduleUpcomingBooking {
@@ -34,6 +39,9 @@ export interface ScheduleUpcomingBooking {
   startTime: string;
   durationMins: number;
   attended: boolean;
+  description?: string | null;
+  location?: string | null;
+  colour?: string | null;
 }
 
 export type SchedulePastBooking = ScheduleUpcomingBooking;

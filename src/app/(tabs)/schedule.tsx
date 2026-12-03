@@ -90,6 +90,7 @@ function ClassRow({ item }: { item: ScheduleClass }) {
           <Text style={styles.classMeta}>
             {formatDateLabel(item.date)} · {item.durationMins} min · {item.bookedCount}/{item.capacity}
           </Text>
+          {item.openToAll ? <Text style={styles.openEvent}>Event · open to everyone, no membership needed</Text> : null}
           {item.blockReason ? <Text style={styles.blockReason}>{item.blockReason}</Text> : null}
         </View>
       </View>
@@ -344,6 +345,7 @@ function ScheduleCalendarTab({ classesByDate }: { classesByDate: Record<string, 
 export default function ScheduleScreen() {
   const styles = useStyles();
   const { colors } = useAppTheme();
+  const router = useRouter();
   const { data, isLoading, isError, refetch, isRefetching } = useSchedule();
   const [tab, setTab] = useState<Tab>("calendar");
 
@@ -402,6 +404,13 @@ export default function ScheduleScreen() {
         contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => refetch()} tintColor={colors.text} />}
       >
+        {data.offersTreatments ? (
+          <Button title="Book a treatment" variant="secondary" onPress={() => router.push("/treatments" as never)} style={styles.treatments} />
+        ) : null}
+        {data.noActiveMembership && (data.offersTreatments || data.classes.some((c) => c.openToAll)) ? (
+          <Text style={styles.openNote}>Without a gym membership you can book events and treatments, but not classes.</Text>
+        ) : null}
+
         {tab === "browse" ? (
           <>
             {pendingOffers.length > 0 ? (
@@ -491,6 +500,9 @@ const useStyles = makeStyles((c, _dc, Color) =>
     classTitle: { fontSize: 17, fontWeight: "600", color: c.text },
     classMeta: { fontSize: 14, color: c.textMuted, marginTop: 3 },
     blockReason: { fontSize: 14, color: Color.warning, marginTop: 6 },
+    openEvent: { fontSize: 14, fontWeight: "600", color: c.textSecondary, marginTop: 6 },
+    treatments: { marginBottom: AppSpace.section },
+    openNote: { fontSize: 14, lineHeight: 20, color: c.textMuted, marginBottom: AppSpace.section },
     actionRow: { marginTop: 14 },
     bookedBadge: {
       flexDirection: "row",

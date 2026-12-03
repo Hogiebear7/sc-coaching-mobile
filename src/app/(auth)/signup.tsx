@@ -21,6 +21,7 @@ import { API_BASE_URL } from "@/constants/config";
 import { headline, Radius, Spacing } from "@/constants/theme";
 import { ApiError, useAuth, type AuthUser } from "@/lib/auth-context";
 import { apiFetch } from "@/lib/api-client";
+import { formatGymCode } from "@/lib/gym-code";
 import { ALLERGENS, DIETARY_PREFERENCES, INTOLERANCES, optionLabel } from "@/lib/dietary-options";
 import { POST_SIGNUP_SETUP_KEY_PREFIX, POST_SIGNUP_TRIAL_OFFER_KEY_PREFIX } from "@/lib/post-signup-setup";
 import { CAN_SELL_DIGITAL_PLAN } from "@/lib/upsell-config";
@@ -57,6 +58,7 @@ type PrimaryGoal = (typeof GOALS)[number];
 type Regularity = (typeof REGULARITY_OPTIONS)[number];
 
 interface FormValues {
+  gymCode: string;
   email: string;
   password: string;
   confirmPassword: string;
@@ -86,6 +88,7 @@ interface FormValues {
 }
 
 const INITIAL_VALUES: FormValues = {
+  gymCode: "",
   email: "",
   password: "",
   confirmPassword: "",
@@ -188,6 +191,10 @@ export default function SignupScreen() {
   // gender answer changes, and a derived value cannot be left pointing past the end.
   const [requestedStep, setStep] = useState(0);
   const [formError, setFormError] = useState<string | null>(null);
+  // The gym a typed gym code belongs to, kept with the code it was looked up for so an edited code never shows the old name.
+  const [codeGym, setCodeGym] = useState<{ code: string; name: string } | null>(null);
+  const [checkingCode, setCheckingCode] = useState(false);
+  const gymName = codeGym && codeGym.code === values.gymCode ? codeGym.name : null;
   const [submitting, setSubmitting] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [agreedToPrivacy, setAgreedToPrivacy] = useState(false);
@@ -297,8 +304,22 @@ export default function SignupScreen() {
     return Object.keys(next).length === 0;
   }
 
-  function goNext() {
+  async function goNext() {
     if (!validateStep(step)) return;
+    // A gym code is checked before moving on, so a mistyped one is found here and not after the whole form.
+    if (step === 0 && values.gymCode && !gymName) {
+      const code = values.gymCode;
+      setCheckingCode(true);
+      try {
+        const res = await apiFetch<{ success: true; data: { name: string } }>(`/api/mobile/gyms/signup-code?code=${encodeURIComponent(code)}`, { skipAuth: true });
+        setCodeGym({ code, name: res.data.name });
+      } catch (e) {
+        setErrors((prev) => ({ ...prev, gymCode: e instanceof ApiError ? e.message : "Couldn't check that code. Try again." }));
+        return;
+      } finally {
+        setCheckingCode(false);
+      }
+    }
     setStep(Math.min(step + 1, totalSteps - 1));
   }
 
@@ -322,6 +343,7 @@ export default function SignupScreen() {
         body: {
           email: values.email.trim(),
           marketingOptIn,
+          gymCode: values.gymCode || undefined,
           password: values.password,
           fullName: values.fullName.trim(),
           phone: values.phone.trim(),
@@ -419,6 +441,20 @@ export default function SignupScreen() {
                   error={errors.confirmPassword}
                   style={{ marginTop: Spacing.md }}
                 />
+
+                <TextField
+                  label="Gym code — optional"
+                  value={values.gymCode}
+                  onChangeText={(v) => update("gymCode", formatGymCode(v, values.gymCode))}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  maxLength={9}
+                  placeholder="1a2b-3c4d"
+                  error={errors.gymCode}
+                />
+                <Text style={styles.hint}>
+                  {gymName ? `Joining ${gymName}.` : "Only if your gym gave you one. Leave it empty to join S&C."}
+                </Text>
               </>
             ) : null}
 
@@ -666,6 +702,7 @@ export default function SignupScreen() {
 
                 <Card style={styles.reviewCard}>
                   <Text style={styles.reviewCardTitle}>Account</Text>
+                  {gymName ? <ReviewRow label="Gym" value={gymName} /> : null}
                   <ReviewRow label="Email" value={values.email || "—"} />
                 </Card>
 
@@ -769,7 +806,7 @@ export default function SignupScreen() {
               )}
 
               {step < totalSteps - 1 ? (
-                <Button title="Next" onPress={goNext} style={styles.footerButton} />
+                <Button title="Next" onPress={() => void goNext()} loading={checkingCode} style={styles.footerButton} />
               ) : (
                 <Button
                   title="Create account"

@@ -28,6 +28,8 @@ export interface ScheduleClass {
   location?: string | null;
   isOnline?: boolean;
   colour?: string | null;
+  /** A workplace gym's event that anyone registered with the gym can book, member or not. */
+  openToAll?: boolean;
 }
 
 export interface ScheduleUpcomingBooking {
@@ -55,6 +57,8 @@ export interface ScheduleData {
   upcomingBookings: ScheduleUpcomingBooking[];
   pastBookings: SchedulePastBooking[];
   cancellationCutoffHours: number;
+  /** This person has treatments to see or book at their gym. */
+  offersTreatments?: boolean;
 }
 
 interface ScheduleResponse {

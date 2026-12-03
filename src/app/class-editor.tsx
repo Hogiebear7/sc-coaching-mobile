@@ -11,6 +11,8 @@ import { MonthDatePicker } from "@/components/ui/MonthDatePicker";
 import { Stepper } from "@/components/ui/Stepper";
 import { TimeWheelPicker } from "@/components/ui/TimeWheelPicker";
 import { useAuth } from "@/lib/auth-context";
+import { CLASS_COLOURS, isColour, MAX_DESCRIPTION, MAX_PLACE } from "@/lib/class-details";
+import { useGymBranding } from "@/lib/gym-branding";
 import { Radius, Spacing } from "@/constants/theme";
 import { ApiError } from "@/lib/api-client";
 import { tapFeedback } from "@/lib/haptics";
@@ -98,6 +100,10 @@ export default function ClassEditorScreen() {
   const [startTime, setStartTime] = useState("");
   const [durationMins, setDurationMins] = useState(60);
   const [capacity, setCapacity] = useState(12);
+  const [description, setDescription] = useState("");
+  const [place, setPlace] = useState("");
+  const [colour, setColour] = useState("");
+  const branding = useGymBranding();
   const [repeat, setRepeat] = useState<"none" | "weekly">("none");
   const [weekdays, setWeekdays] = useState<number[]>([]);
   const [endDateText, setEndDateText] = useState("");
@@ -154,6 +160,9 @@ export default function ClassEditorScreen() {
     setStartTime(existing.startTime);
     setDurationMins(existing.durationMins);
     setCapacity(existing.capacity);
+    setDescription(existing.description ?? "");
+    setPlace(existing.location ?? "");
+    setColour(existing.colour ?? "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [existing?.id]);
 
@@ -192,6 +201,9 @@ export default function ClassEditorScreen() {
         startTime,
         durationMins,
         capacity,
+        description: description.trim(),
+        location: place.trim(),
+        colour,
         repeat: isEditing ? "none" : repeat,
         weekdays: repeat === "weekly" ? weekdays : undefined,
         repeatEndDate: repeat === "weekly" && endDateIso ? endDateIso : null,
@@ -247,6 +259,12 @@ export default function ClassEditorScreen() {
       ]
     );
   }
+
+  const swatches = [...(branding.custom ? [{ name: "Your gym colour", value: branding.accentColor.toLowerCase() }] : []), ...CLASS_COLOURS].filter(
+    (s, i, all) => all.findIndex((o) => o.value === s.value) === i,
+  );
+  // A colour picked on the website that isn't one of these still shows, so saving here doesn't look like it lost it.
+  if (isColour(colour) && !swatches.some((s) => s.value === colour)) swatches.push({ name: "Current colour", value: colour });
 
   const today = isoOf(new Date());
   const tomorrow = isoOf(addDays(new Date(), 1));
@@ -393,6 +411,52 @@ export default function ClassEditorScreen() {
           </Text>
         </Pressable>
 
+        <Text style={styles.fieldLabel}>Description (optional)</Text>
+        <TextInput
+          value={description}
+          onChangeText={setDescription}
+          placeholder="What is this class about?"
+          placeholderTextColor={Color.textFaint}
+          style={[styles.input, styles.multiline]}
+          multiline
+          maxLength={MAX_DESCRIPTION}
+        />
+
+        <Text style={styles.fieldLabel}>Room or online link (optional)</Text>
+        <TextInput
+          value={place}
+          onChangeText={setPlace}
+          placeholder="e.g. Studio 2, or a Teams or Zoom link"
+          placeholderTextColor={Color.textFaint}
+          style={styles.input}
+          autoCapitalize="none"
+          maxLength={MAX_PLACE}
+        />
+
+        <Text style={styles.fieldLabel}>Colour (optional)</Text>
+        <View style={styles.chipRow}>
+          <Pressable
+            onPress={() => setColour("")}
+            accessibilityRole="button"
+            accessibilityState={{ selected: !colour }}
+            style={[styles.chip, !colour && styles.chipActive]}
+          >
+            <Text style={[styles.chipText, !colour && styles.chipTextActive]}>None</Text>
+          </Pressable>
+          {swatches.map((s) => (
+            <Pressable
+              key={s.value}
+              onPress={() => setColour(s.value)}
+              accessibilityRole="button"
+              accessibilityLabel={s.name}
+              accessibilityState={{ selected: colour === s.value }}
+              style={[styles.swatch, colour === s.value && styles.swatchActive]}
+            >
+              <View style={[styles.swatchDot, { backgroundColor: s.value }]} />
+            </Pressable>
+          ))}
+        </View>
+
         {!isEditing ? (
           <>
             <Text style={styles.fieldLabel}>Repeat</Text>
@@ -506,6 +570,10 @@ const useStyles = makeLegacyStyles((Color) =>
       color: Color.textPrimary,
       marginBottom: Spacing.md,
     },
+    multiline: { height: undefined, minHeight: 88, paddingVertical: Spacing.sm, textAlignVertical: "top" },
+    swatch: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "transparent" },
+    swatchActive: { borderColor: Color.textPrimary },
+    swatchDot: { width: 28, height: 28, borderRadius: 14 },
     chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: Spacing.sm },
     chip: { borderRadius: Radius.pill, paddingHorizontal: Spacing.md, paddingVertical: 8, backgroundColor: Color.surface2, minHeight: 40, justifyContent: "center" },
     chipActive: { borderColor: Color.gold, backgroundColor: Color.gold },

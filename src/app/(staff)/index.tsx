@@ -14,6 +14,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AddMemberToClassSheet } from "@/components/staff/AddMemberToClassSheet";
+import { ClassExtras, ClassTint, classBorder } from "@/components/ClassExtras";
 import { ClassMemberBrief } from "@/components/staff/ClassMemberBrief";
 import { StaffTodayCard } from "@/components/staff/StaffTodayCard";
 import { BrandMark } from "@/components/ui/BrandMark";
@@ -118,7 +119,8 @@ function ClassCard({ classItem }: { classItem: StaffClassSummary }) {
   const full = classItem.bookedCount >= classItem.capacity;
 
   return (
-    <Card style={styles.classCard}>
+    <Card style={[styles.classCard, classBorder(classItem.colour)]}>
+      <ClassTint colour={classItem.colour} />
       <Pressable onPress={() => setExpanded((e) => !e)} style={styles.classHeader}>
         <View style={{ flex: 1 }}>
           <Text style={styles.classTitle}>{classItem.title}</Text>
@@ -148,6 +150,7 @@ function ClassCard({ classItem }: { classItem: StaffClassSummary }) {
 
       {expanded ? (
         <View style={styles.roster}>
+          <ClassExtras description={classItem.description} location={classItem.location} />
           {classItem.roster.length === 0 ? (
             <Text style={styles.rosterEmpty}>No bookings yet.</Text>
           ) : (

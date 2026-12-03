@@ -31,6 +31,9 @@ export interface StaffClassSummary {
   seriesId?: string | null;
   imageUrl?: string | null;
   imageAlt?: string | null;
+  description?: string | null;
+  location?: string | null;
+  colour?: string | null;
 }
 
 interface StaffClassesResponse {
@@ -337,6 +340,10 @@ export interface SaveClassInput {
   repeatEndDate?: string | null;
   imageUrl?: string | null;
   imageAlt?: string | null;
+  // Left out = keep what is there; "" = clear.
+  description?: string;
+  location?: string;
+  colour?: string;
 }
 
 // Reuses the existing web create/update route (classes.manage,

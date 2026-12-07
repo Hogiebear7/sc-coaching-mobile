@@ -151,7 +151,7 @@ export default function MyPlanScreen() {
           <Pressable onPress={() => router.push("/(tabs)/recovery")} accessibilityRole="button" style={styles.row}>
             <Ionicons name="heart-outline" size={22} color={colors.text} />
             <View style={{ flex: 1 }}>
-              <Text style={styles.rowTitle}>Today's recovery check-in</Text>
+              <Text style={styles.rowTitle}>Today&apos;s recovery check-in</Text>
               <Text style={styles.small}>Sleep, soreness and fatigue in 20 seconds</Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />

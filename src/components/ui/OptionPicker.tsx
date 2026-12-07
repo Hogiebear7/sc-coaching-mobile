@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -52,11 +52,19 @@ export function OptionPicker<T extends string>({
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
   const [scrollY, setScrollY] = useState(0);
+  // A light tick each time a row passes the middle of the wheel, the same feel as the time wheels.
+  const lastTick = useRef<number | null>(null);
   const { height: screenH } = useWindowDimensions();
   // About six or seven rows show at once; a longer list scrolls inside the curve.
   const viewportHeight = Math.min(options.length, MAX_VISIBLE) * STRIDE + ARC_PAD * 2;
   const menuHeight = Math.min(viewportHeight + 56, screenH - 120);
   const current = options.find((o) => o.value === value);
+
+  function openList() {
+    lastTick.current = null;
+    tapFeedback();
+    setOpen(true);
+  }
 
   function pick(next: T) {
     selectionFeedback();
@@ -68,10 +76,7 @@ export function OptionPicker<T extends string>({
     <View>
       {label ? <Text style={styles.label}>{label}</Text> : null}
       <Pressable
-        onPress={() => {
-          tapFeedback();
-          setOpen(true);
-        }}
+        onPress={openList}
         disabled={disabled}
         accessibilityRole="button"
         accessibilityLabel={`${label ?? title}: ${current?.label ?? placeholder}. Tap to change`}
@@ -96,7 +101,13 @@ export function OptionPicker<T extends string>({
                 bounces={false}
                 showsVerticalScrollIndicator={false}
                 scrollEventThrottle={16}
-                onScroll={(e) => setScrollY(e.nativeEvent.contentOffset.y)}
+                onScroll={(e) => {
+                  const y = e.nativeEvent.contentOffset.y;
+                  setScrollY(y);
+                  const row = Math.round(y / STRIDE);
+                  if (lastTick.current !== null && row !== lastTick.current) tapFeedback();
+                  lastTick.current = row;
+                }}
               >
                 {options.map((o, i) => {
                   const active = o.value === value;

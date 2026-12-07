@@ -34,7 +34,7 @@ export function Stepper({
       {caption ? <Text style={styles.caption}>{caption}</Text> : null}
       <View style={styles.row}>
         <Pressable
-          onPress={() => onChange(Math.max(min, +(current - step).toFixed(1)))}
+          onPress={() => onChange(Math.max(min, +(current - step).toFixed(2)))}
           style={styles.button}
           hitSlop={8}
         >
@@ -45,7 +45,7 @@ export function Stepper({
           {suffix ? <Text style={styles.suffix}>{suffix}</Text> : null}
         </View>
         <Pressable
-          onPress={() => onChange(Math.min(max, +(current + step).toFixed(1)))}
+          onPress={() => onChange(Math.min(max, +(current + step).toFixed(2)))}
           style={styles.button}
           hitSlop={8}
         >

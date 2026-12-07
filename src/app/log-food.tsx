@@ -556,9 +556,9 @@ export default function LogFoodScreen() {
                 label="Quantity"
                 value={quantity}
                 onChange={setQuantity}
-                min={0.5}
+                min={0.25}
                 max={20}
-                step={0.5}
+                step={0.25}
                 suffix="× serving"
               />
               {/* Most catalog items only have a "100g" serving on record —

@@ -64,7 +64,7 @@ export function ChipRow({
 }
 
 /**
- * One pick-list (Meal, Type, Diet, Collections...) folded into a single row that opens to show its chips. The row names what is chosen, so the filters stay tidy however many
+ * THE standard for an expandable pick-list row in the app: rows sit 12 px apart (Spacing.sm + 4). One pick-list (Meal, Type, Diet, Collections...) folded into a single row that opens to show its chips. The row names what is chosen, so the filters stay tidy however many
  * options a group gets later. Closed by default; the chosen values are always visible on the row.
  */
 export function ChipGroup({
@@ -145,7 +145,7 @@ export const useStyles = makeLegacyStyles((Color) =>
     chipTextOn: { color: Color.textPrimary },
     pill: { borderRadius: Radius.pill, paddingHorizontal: 9, paddingVertical: 3, backgroundColor: Color.surface1 },
     pillText: { fontSize: 12, color: Color.textMuted, fontWeight: "600" },
-    group: { backgroundColor: Color.surface1, borderRadius: Radius.md, marginTop: 8, overflow: "hidden" },
+    group: { backgroundColor: Color.surface1, borderRadius: Radius.md, marginTop: Spacing.sm + 4, overflow: "hidden" },
     groupHeader: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: Spacing.md, minHeight: 48 },
     groupTitle: { fontSize: 14, fontWeight: "700", color: Color.textPrimary },
     groupSummary: { flex: 1, fontSize: 13, color: Color.textMuted, textAlign: "right" },

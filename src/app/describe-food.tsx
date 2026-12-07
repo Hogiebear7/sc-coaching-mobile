@@ -9,11 +9,11 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { KeyboardAwareScroll } from "@/components/ui/KeyboardAwareScroll";
 import { Radius, Spacing } from "@/constants/theme";
-import { AI_DECLINED_MESSAGE, apiFetch, ApiError, CONSENT_UNANSWERED_MESSAGE, requestAiConsent } from "@/lib/api-client";
+import { AI_DECLINED_MESSAGE, apiFetch, ApiError } from "@/lib/api-client";
 import { trackEvent } from "@/lib/analytics";
 import { tapFeedback } from "@/lib/haptics";
 import { useDescribeFoodText, type IdentifiedFoodItem } from "@/lib/queries/food-catalog";
-import { useAiConsent } from "@/lib/queries/ai-consent";
+import { useAiConsent, useSetAiConsent } from "@/lib/queries/ai-consent";
 import { useCreateFoodEntry, type MealType } from "@/lib/queries/nutrition-diary";
 import { todayDateString } from "@/lib/workout-formatters";
 import { pickExtras, type NutrientExtras } from "@/lib/nutrient-extras";
@@ -52,6 +52,10 @@ export default function DescribeFoodScreen() {
   const [describeError, setDescribeError] = useState<string | null>(null);
   const describeFood = useDescribeFoodText();
   const consent = useAiConsent();
+  const setConsent = useSetAiConsent();
+  // The AI permission question is asked right here on the typing screen, not in a pop-up: on an iPhone the pop-up could fail to appear and the button then did nothing.
+  const [askConsent, setAskConsent] = useState(false);
+  const [checking, setChecking] = useState(false);
   const queryClient = useQueryClient();
   const createEntry = useCreateFoodEntry();
 
@@ -59,25 +63,33 @@ export default function DescribeFoodScreen() {
   const effectiveMealType = (mealType as MealType) || defaultMealTypeForNow();
 
   async function handleInterpret() {
-    if (!text.trim() || stage === "interpreting") return;
+    if (!text.trim() || stage === "interpreting" || checking) return;
     tapFeedback();
     setDescribeError(null);
     Keyboard.dismiss();
 
-    // AI features need the member's consent. Ask now, while this typing screen is still showing, rather than from the middle of the "Reading that" screen: on an iPhone the prompt
-    // never appeared from there and the screen sat on its spinner for good.
+    // AI features need the member's consent. Check it first, with the button showing it is working, and ask on this screen if it has not been given.
     if (consent.data?.granted !== true) {
-      const latest = await queryClient.fetchQuery({ queryKey: ["ai-consent"], queryFn: () => apiFetch<{ success: true; data: { granted: boolean } }>("/api/profile/ai-consent").then((r) => r.data), staleTime: 0 }).catch(() => null);
-      if (latest && latest.granted !== true) {
-        const answer = await requestAiConsent();
-        if (!answer) {
-          setDescribeError(answer === null ? CONSENT_UNANSWERED_MESSAGE : AI_DECLINED_MESSAGE);
-          return;
-        }
+      setChecking(true);
+      const latest = await Promise.race([
+        queryClient.fetchQuery({ queryKey: ["ai-consent"], queryFn: () => apiFetch<{ success: true; data: { granted: boolean } }>("/api/profile/ai-consent").then((r) => r.data), staleTime: 0 }).catch(() => null),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 10_000)),
+      ]);
+      setChecking(false);
+      if (!latest) {
+        setDescribeError("Couldn't check your AI permission. Check your connection and try again.");
+        return;
+      }
+      if (latest.granted !== true) {
+        setAskConsent(true);
+        return;
       }
     }
-    setStage("interpreting");
+    await runInterpret();
+  }
 
+  async function runInterpret() {
+    setStage("interpreting");
     try {
       const res = await describeFood.mutateAsync({ descriptionText: text.trim() });
       if (res.items.length === 0) {
@@ -95,6 +107,21 @@ export default function DescribeFoodScreen() {
       setDescribeError(message);
       setStage("input");
     }
+  }
+
+  function allowAi() {
+    setConsent.mutate(true, {
+      onSuccess: () => {
+        setAskConsent(false);
+        void runInterpret();
+      },
+    });
+  }
+
+  function declineAi() {
+    setAskConsent(false);
+    setConsent.reset();
+    setDescribeError(AI_DECLINED_MESSAGE);
   }
 
   function updateItem(id: string, patch: Partial<Pick<ReviewItem, "name" | "calories" | "proteinG" | "carbsG" | "fatG">>) {
@@ -292,7 +319,21 @@ export default function DescribeFoodScreen() {
 
         {describeError ? <Text style={styles.error}>{describeError}</Text> : null}
 
-        <Button title="Work it out" onPress={handleInterpret} disabled={!text.trim()} style={{ marginTop: Spacing.lg }} />
+        {askConsent ? (
+          <Card style={styles.consentCard}>
+            <Text style={styles.consentTitle}>Allow AI features?</Text>
+            <Text style={styles.consentBody}>
+              To answer, this feature sends what you type, any photos you add, and the training, recovery and nutrition data it needs to our AI provider (Anthropic). It is used only to write your answer. You can turn AI features off again at any time in Settings.
+            </Text>
+            {setConsent.isError ? <Text style={styles.error}>Couldn&apos;t save your choice. Check your connection and try again.</Text> : null}
+            <View style={styles.consentButtons}>
+              <Button title="Not now" variant="secondary" onPress={declineAi} disabled={setConsent.isPending} style={{ flex: 1 }} />
+              <Button title="Allow" onPress={allowAi} loading={setConsent.isPending} style={{ flex: 1 }} />
+            </View>
+          </Card>
+        ) : (
+          <Button title="Work it out" onPress={handleInterpret} disabled={!text.trim()} loading={checking} style={{ marginTop: Spacing.lg }} />
+        )}
       </View>
 
       <Pressable onPress={() => router.replace({ pathname: "/custom-food", params: { date: effectiveDate, mealType: effectiveMealType } })} style={styles.manualLink}>
@@ -313,6 +354,10 @@ const useStyles = makeLegacyStyles((Color) =>
     confirmIconWrap: { width: 56, height: 56, borderRadius: 28, backgroundColor: Color.gold, alignItems: "center", justifyContent: "center" },
     confirmTitle: { fontSize: 17, fontWeight: "700", color: Color.textPrimary, marginTop: Spacing.md },
     confirmText: { fontSize: 13, color: Color.textMuted, textAlign: "center", marginTop: 6, lineHeight: 19 },
+    consentCard: { marginTop: Spacing.lg, padding: Spacing.md, gap: Spacing.sm },
+    consentTitle: { fontSize: 16, fontWeight: "700", color: Color.textPrimary },
+    consentBody: { fontSize: 13, color: Color.textSecondary, lineHeight: 19 },
+    consentButtons: { flexDirection: "row", gap: Spacing.sm, marginTop: Spacing.xs },
     inputWrap: { flex: 1, paddingHorizontal: Spacing.xl, paddingTop: Spacing.lg },
     descriptionInput: {
       marginTop: Spacing.lg,

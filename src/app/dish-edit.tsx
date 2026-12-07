@@ -1,3 +1,5 @@
+import { launchCameraAsync, launchImageLibraryAsync } from "expo-image-picker";
+import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
@@ -9,9 +11,11 @@ import { KeyboardAwareScroll } from "@/components/ui/KeyboardAwareScroll";
 import { Stepper } from "@/components/ui/Stepper";
 import { TextField } from "@/components/ui/TextField";
 import { Radius, Spacing } from "@/constants/theme";
-import { EMPTY_TAGS, TAG_GROUPS, ingredientTotals, parseStepsText, perServing, roundTo, type DishTags, type Nutrition100g } from "@/lib/dishes";
+import { EMPTY_TAGS, TAG_GROUPS, ingredientFromAiItem, ingredientTotals, parseStepsText, perServing, roundTo, type DishTags, type Nutrition100g } from "@/lib/dishes";
 import { useDishes, useSaveDish, type SaveMode } from "@/lib/queries/dishes";
-import { useFoodSearch, type FoodRecord } from "@/lib/queries/food-catalog";
+import { hasAccess } from "@/lib/member-access";
+import { useMemberAccess } from "@/lib/queries/profile";
+import { useDescribeFoodText, useFoodSearch, usePhotoFoodScan, type FoodRecord, type IdentifiedFoodItem } from "@/lib/queries/food-catalog";
 import { makeLegacyStyles, useLegacyColors } from "@/lib/theme";
 
 // Build a dish from foods in the catalogue (search) or by typing the numbers yourself, so it works with no AI at all. Editing an existing dish asks what the
@@ -48,6 +52,12 @@ export default function DishEditScreen() {
   const { data: dishes } = useDishes();
   const existing = dishes?.find((d) => d.id === id);
   const save = useSaveDish();
+  const access = useMemberAccess();
+  const canAi = hasAccess(access, "nutritionMoreTools");
+  const describe = useDescribeFoodText();
+  const photoScan = usePhotoFoodScan();
+  const [aiText, setAiText] = useState("");
+  const [aiNote, setAiNote] = useState<string | null>(null);
 
   const [loaded, setLoaded] = useState(false);
   const [name, setName] = useState("");
@@ -98,6 +108,39 @@ export default function DishEditScreen() {
   function addFood(food: FoodRecord) {
     setRows((r) => [...r, { key: `${food.id}-${Date.now()}`, name: food.brandName ? `${food.brandName} ${food.name}` : food.name, foodId: food.id, grams: String(food.defaultServing.grams || 100), nutrition100g: fromFood(food) }]);
     setQuery("");
+  }
+
+  function addAiItems(items: IdentifiedFoodItem[]) {
+    if (items.length === 0) {
+      setAiNote("Nothing could be picked out. Try describing it differently, or add the foods yourself below.");
+      return;
+    }
+    const mapped = items.map(ingredientFromAiItem);
+    setRows((r) => [...r, ...mapped.map((m, n) => ({ key: `ai-${Date.now()}-${n}`, name: m.name, foodId: null, grams: String(m.grams), nutrition100g: m.nutrition100g }))]);
+    const unsure = mapped.filter((m) => !m.amountKnown).length;
+    setAiNote(
+      `Added ${mapped.length} ingredient${mapped.length === 1 ? "" : "s"} as an estimate. ${unsure > 0 ? "Check the amounts in grams, we could not tell some of them. " : ""}Estimates can be wrong, so look them over before you save.`
+    );
+  }
+
+  function runDescribe() {
+    const t = aiText.trim();
+    if (!t) return;
+    setAiNote(null);
+    describe.mutate({ descriptionText: t }, { onSuccess: (res) => { addAiItems(res.items); setAiText(""); }, onError: (e) => setAiNote(e instanceof Error ? e.message : "That did not work. Try again.") });
+  }
+
+  async function runPhoto(source: "camera" | "library") {
+    setAiNote(null);
+    try {
+      const result = source === "camera" ? await launchCameraAsync({ quality: 0.9, mediaTypes: ["images"], exif: false }) : await launchImageLibraryAsync({ quality: 0.9, mediaTypes: ["images"], exif: false });
+      if (result.canceled || !result.assets?.[0]) return;
+      const resized = await manipulateAsync(result.assets[0].uri, [{ resize: { width: 1280 } }], { compress: 0.85, format: SaveFormat.JPEG, base64: true });
+      if (!resized.base64) throw new Error("Could not read the photo.");
+      photoScan.mutate(`data:image/jpeg;base64,${resized.base64}`, { onSuccess: (res) => addAiItems(res.items), onError: (e) => setAiNote(e instanceof Error ? e.message : "That did not work. Try again.") });
+    } catch (e) {
+      setAiNote(e instanceof Error ? e.message : "Could not open the photo.");
+    }
   }
 
   function addByHand() {
@@ -164,6 +207,19 @@ export default function DishEditScreen() {
       <KeyboardAwareScroll contentContainerStyle={styles.body}>
         <TextField label="Dish name" value={name} onChangeText={setName} placeholder="e.g. Chicken and rice bowl" />
         <Stepper label="Servings it makes" value={servings} onChange={setServings} min={0.25} max={100} step={0.25} />
+
+        {canAi ? (
+          <View style={styles.hand}>
+            <SectionLabel>Fill it in with AI</SectionLabel>
+            <TextField label="Describe the dish" value={aiText} onChangeText={setAiText} placeholder="e.g. 200 g chicken, a cup of rice and broccoli" multiline />
+            <Button title="Work it out" variant="secondary" onPress={runDescribe} loading={describe.isPending} />
+            <View style={{ flexDirection: "row", gap: Spacing.sm }}>
+              <Button title="Take a photo" variant="secondary" onPress={() => runPhoto("camera")} loading={photoScan.isPending} style={{ flex: 1 }} />
+              <Button title="Choose photo" variant="secondary" onPress={() => runPhoto("library")} loading={photoScan.isPending} style={{ flex: 1 }} />
+            </View>
+            {aiNote ? <Text style={styles.muted}>{aiNote}</Text> : null}
+          </View>
+        ) : null}
 
         <SectionLabel>Ingredients</SectionLabel>
         {rows.map((r) => (

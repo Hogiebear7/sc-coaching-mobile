@@ -19,6 +19,7 @@ export interface Dish {
   totalMinutes: number | null;
   tags: DishTags;
   variantOfId: string | null;
+  hasPhoto: boolean;
   hasPrevious: boolean;
   totals: Macros;
   perServing: Macros;
@@ -35,6 +36,7 @@ export interface SharedRecipe {
   totalMinutes: number | null;
   notes: string | null;
   tags: DishTags;
+  hasPhoto: boolean;
   savedCount: number;
   createdAt: string;
   authorName: string;
@@ -229,4 +231,15 @@ export function useLeaveSharedList(listId: string) {
 
 export function useRemoveSharedListMember(listId: string) {
   return useListMutation((memberId: string) => apiFetch<{ success: true }>(`${BASE}/shared-lists/${listId}/remove-member`, { method: "POST", body: { memberId } }), listId);
+}
+
+// ── Photos ───────────────────────────────────────────────────────────────────
+
+/** Adds or replaces the photo on one of my dishes. `image` is a resized JPEG data URL; null removes the photo. */
+export function useSetDishPhoto() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { id: string; image: string | null }) => apiFetch<{ success: true; message: string; hasPhoto: boolean }>(`${BASE}/dishes/photo`, { method: "POST", body: input }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["dishes"] }),
+  });
 }

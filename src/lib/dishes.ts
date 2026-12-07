@@ -127,6 +127,24 @@ export function ingredientLine(name: string, grams: number): string {
   return `${name} (${roundTo(grams)} g)`;
 }
 
+/**
+ * An item the AI identified (macros for the portion it described, e.g. "1 cup (240 g)") as a dish ingredient. When the description names grams, the amounts are
+ * turned into per-100 g figures; when it does not, the portion counts as 100 g and the member is asked to check the amount.
+ */
+export function ingredientFromAiItem(item: { name: string; servingDescription: string; calories: number; proteinG: number; carbsG: number; fatG: number; fiberG?: number | null; sugarG?: number | null; sodiumMg?: number | null; saturatedFatG?: number | null }): { name: string; grams: number; nutrition100g: Nutrition100g; amountKnown: boolean } {
+  const match = /(\d+(?:[.,]\d+)?)\s*g\b/i.exec(item.servingDescription ?? "");
+  const grams = match ? Number(match[1].replace(",", ".")) : 0;
+  const known = Number.isFinite(grams) && grams > 0;
+  const g = known ? grams : 100;
+  const per100 = (v: number) => roundTo((v * 100) / g, 1);
+  const n: Nutrition100g = { calories: roundTo((item.calories * 100) / g), proteinG: per100(item.proteinG), carbsG: per100(item.carbsG), fatG: per100(item.fatG) };
+  if (typeof item.fiberG === "number") n.fiberG = per100(item.fiberG);
+  if (typeof item.sugarG === "number") n.sugarG = per100(item.sugarG);
+  if (typeof item.sodiumMg === "number") n.sodiumMg = roundTo((item.sodiumMg * 100) / g);
+  if (typeof item.saturatedFatG === "number") n.saturatedFatG = per100(item.saturatedFatG);
+  return { name: item.name, grams: g, nutrition100g: n, amountKnown: known };
+}
+
 /** Lines of text → steps, dropping empty lines and any "1." style numbering. */
 export function parseStepsText(textValue: string): string[] {
   return textValue

@@ -1,8 +1,11 @@
+import { launchCameraAsync, launchImageLibraryAsync } from "expo-image-picker";
+import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { RecipePhoto } from "@/components/dishes/RecipePhoto";
 import { ChipRow, ScreenHeader, SectionLabel, TagPills } from "@/components/dishes/parts";
 import { Button } from "@/components/ui/Button";
 import { Stepper } from "@/components/ui/Stepper";
@@ -17,6 +20,7 @@ import {
   useReportRecipe,
   useRestoreDish,
   useSaveSharedRecipe,
+  useSetDishPhoto,
   useSharedLists,
   useSharedRecipes,
   useShareDish,
@@ -81,6 +85,7 @@ export default function RecipeViewScreen() {
   const unshare = useUnshareRecipe();
   const restore = useRestoreDish();
   const del = useDeleteDish();
+  const setPhoto = useSetDishPhoto();
   const addToShared = useAddSharedListItems(targetList[0] ?? "");
 
   if (!view) {
@@ -123,6 +128,29 @@ export default function RecipeViewScreen() {
     else addPersonal.mutate(lines.map((displayText) => ({ displayText })), { onSuccess: done, onError: fail });
   }
 
+  async function pickPhoto(source: "camera" | "library") {
+    if (!dish) return;
+    try {
+      const result = source === "camera" ? await launchCameraAsync({ quality: 0.9, mediaTypes: ["images"], exif: false }) : await launchImageLibraryAsync({ quality: 0.9, mediaTypes: ["images"], exif: false });
+      if (result.canceled || !result.assets?.[0]) return;
+      // Resized and compressed so the picture is small enough to store and quick to load.
+      const resized = await manipulateAsync(result.assets[0].uri, [{ resize: { width: 1024 } }], { compress: 0.7, format: SaveFormat.JPEG, base64: true });
+      if (!resized.base64) throw new Error("Could not read the photo.");
+      setPhoto.mutate({ id: dish.id, image: `data:image/jpeg;base64,${resized.base64}` }, { onError: (e) => Alert.alert("Couldn't add the photo", e instanceof Error ? e.message : "Try again.") });
+    } catch (e) {
+      Alert.alert("Couldn't add the photo", e instanceof Error ? e.message : "Try again.");
+    }
+  }
+
+  function photoChoices() {
+    Alert.alert("Recipe photo", "Use a photo you took yourself.", [
+      { text: "Take a photo", onPress: () => pickPhoto("camera") },
+      { text: "Choose from my photos", onPress: () => pickPhoto("library") },
+      ...(dish?.hasPhoto ? [{ text: "Remove photo", style: "destructive" as const, onPress: () => dish && setPhoto.mutate({ id: dish.id, image: null }) }] : []),
+      { text: "Cancel", style: "cancel" as const },
+    ]);
+  }
+
   function confirmDelete() {
     if (!dish) return;
     Alert.alert("Delete this dish?", "Recipes you already shared stay shared until you unshare them.", [
@@ -148,6 +176,8 @@ export default function RecipeViewScreen() {
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <ScreenHeader title="Recipe" />
       <ScrollView contentContainerStyle={styles.body}>
+        {dish?.hasPhoto ? <RecipePhoto kind="dish" id={dish.id} version={dish.updatedAt} /> : null}
+        {recipe?.hasPhoto ? <RecipePhoto kind="shared" id={recipe.id} version={recipe.createdAt} /> : null}
         <Text style={styles.h1}>{view.title}</Text>
         {recipe ? (
           <Text style={styles.muted}>
@@ -200,6 +230,7 @@ export default function RecipeViewScreen() {
         <View style={styles.actions}>
           {dish ? (
             <>
+              <Button title={dish.hasPhoto ? "Change photo" : "Add a photo"} variant="secondary" onPress={photoChoices} loading={setPhoto.isPending} />
               <Button title="Edit" variant="secondary" onPress={() => router.push({ pathname: "/dish-edit", params: { id: dish.id } } as never)} />
               {dish.hasPrevious ? <Button title="Undo my last update" variant="secondary" onPress={() => restore.mutate(dish.id)} loading={restore.isPending} /> : null}
               {canShare ? <Button title="Share with my community" variant="secondary" onPress={shareIt} loading={share.isPending} /> : <Text style={styles.muted}>Sharing recipes is part of the App plan.</Text>}
@@ -220,7 +251,7 @@ export default function RecipeViewScreen() {
 
         {recipe ? (
           <Text style={[styles.muted, { marginTop: Spacing.lg }]}>
-            Made by a member. Nutrition is not checked. Only share recipes you wrote yourself; do not copy a published recipe.
+            Made by a member. Nutrition is not checked. Only share recipes and photos you made yourself; do not copy a published recipe or pictures by other people.
           </Text>
         ) : null}
       </ScrollView>

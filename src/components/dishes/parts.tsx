@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Radius, Spacing } from "@/constants/theme";
@@ -63,6 +63,56 @@ export function ChipRow({
   );
 }
 
+/**
+ * THE standard for an expandable pick-list row in the app: rows sit 12 px apart (Spacing.sm + 4). One pick-list (Meal, Type, Diet, Collections...) folded into a single row that opens to show its chips. The row names what is chosen, so the filters stay tidy however many
+ * options a group gets later. Closed by default; the chosen values are always visible on the row.
+ */
+export function ChipGroup({
+  title,
+  options,
+  selected,
+  onChange,
+  single = false,
+  emptyLabel = "Any",
+}: {
+  title: string;
+  options: readonly { value: string; label: string }[];
+  selected: string[];
+  onChange: (next: string[]) => void;
+  single?: boolean;
+  emptyLabel?: string;
+}) {
+  const styles = useStyles();
+  const Color = useLegacyColors();
+  const [open, setOpen] = useState(false);
+  const summary = selected.map((v) => options.find((o) => o.value === v)?.label ?? v).join(", ");
+  return (
+    <View style={styles.group}>
+      <Pressable
+        onPress={() => {
+          tapFeedback();
+          setOpen((o) => !o);
+        }}
+        style={styles.groupHeader}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        accessibilityLabel={`${title}, ${summary || emptyLabel}`}
+      >
+        <Text style={styles.groupTitle}>{title}</Text>
+        <Text style={[styles.groupSummary, selected.length > 0 && styles.groupSummaryOn]} numberOfLines={1}>
+          {summary || emptyLabel}
+        </Text>
+        <Ionicons name={open ? "chevron-up" : "chevron-down"} size={18} color={Color.textMuted} />
+      </Pressable>
+      {open ? (
+        <View style={styles.groupBody}>
+          <ChipRow options={options} selected={selected} onChange={onChange} single={single} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 export function TagPills({ values }: { values: string[] }) {
   const styles = useStyles();
   if (values.length === 0) return null;
@@ -95,6 +145,12 @@ export const useStyles = makeLegacyStyles((Color) =>
     chipTextOn: { color: Color.textPrimary },
     pill: { borderRadius: Radius.pill, paddingHorizontal: 9, paddingVertical: 3, backgroundColor: Color.surface1 },
     pillText: { fontSize: 12, color: Color.textMuted, fontWeight: "600" },
+    group: { backgroundColor: Color.surface1, borderRadius: Radius.md, marginTop: Spacing.sm + 4, overflow: "hidden" },
+    groupHeader: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: Spacing.md, minHeight: 48 },
+    groupTitle: { fontSize: 14, fontWeight: "700", color: Color.textPrimary },
+    groupSummary: { flex: 1, fontSize: 13, color: Color.textMuted, textAlign: "right" },
+    groupSummaryOn: { color: Color.gold, fontWeight: "600" },
+    groupBody: { paddingHorizontal: Spacing.md, paddingBottom: Spacing.md, paddingTop: 2 },
     sectionLabel: { fontSize: 13, fontWeight: "700", color: Color.textMuted, marginTop: Spacing.lg, marginBottom: 8, textTransform: "uppercase", letterSpacing: 0.5 },
   })
 );

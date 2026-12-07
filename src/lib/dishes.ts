@@ -25,6 +25,10 @@ export const TAG_GROUPS = [
       { value: "baking-savoury", label: "Baking (savoury)" },
       { value: "drinks-juices", label: "Drinks & juices" },
       { value: "desserts-treats", label: "Desserts & treats" },
+      { value: "salads", label: "Salads" },
+      { value: "sides", label: "Sides" },
+      { value: "sauces-dips", label: "Sauces & dips" },
+      { value: "snacks-bars", label: "Snacks & bars" },
     ],
   },
   {
@@ -35,6 +39,11 @@ export const TAG_GROUPS = [
       { value: "vegan", label: "Vegan" },
       { value: "gluten-free", label: "Gluten free" },
       { value: "dairy-free", label: "Dairy free" },
+      { value: "high-protein", label: "High protein" },
+      { value: "low-carb", label: "Low carb" },
+      { value: "pescatarian", label: "Pescatarian" },
+      { value: "nut-free", label: "Nut free" },
+      { value: "egg-free", label: "Egg free" },
     ],
   },
   {
@@ -46,6 +55,12 @@ export const TAG_GROUPS = [
       { value: "nourish", label: "Nourish" },
       { value: "budget-friendly", label: "Budget friendly" },
       { value: "homemade-basics", label: "Homemade basics" },
+      { value: "meal-prep", label: "Meal prep" },
+      { value: "one-pot", label: "One pot" },
+      { value: "air-fryer", label: "Air fryer" },
+      { value: "slow-cooker", label: "Slow cooker" },
+      { value: "post-workout", label: "Post-workout" },
+      { value: "family-favourites", label: "Family favourites" },
     ],
   },
 ] as const;
@@ -125,6 +140,24 @@ export function roundTo(n: number, places = 0): number {
 /** "250 g" style text for a shopping list line. */
 export function ingredientLine(name: string, grams: number): string {
   return `${name} (${roundTo(grams)} g)`;
+}
+
+/**
+ * An item the AI identified (macros for the portion it described, e.g. "1 cup (240 g)") as a dish ingredient. When the description names grams, the amounts are
+ * turned into per-100 g figures; when it does not, the portion counts as 100 g and the member is asked to check the amount.
+ */
+export function ingredientFromAiItem(item: { name: string; servingDescription: string; calories: number; proteinG: number; carbsG: number; fatG: number; fiberG?: number | null; sugarG?: number | null; sodiumMg?: number | null; saturatedFatG?: number | null }): { name: string; grams: number; nutrition100g: Nutrition100g; amountKnown: boolean } {
+  const match = /(\d+(?:[.,]\d+)?)\s*g\b/i.exec(item.servingDescription ?? "");
+  const grams = match ? Number(match[1].replace(",", ".")) : 0;
+  const known = Number.isFinite(grams) && grams > 0;
+  const g = known ? grams : 100;
+  const per100 = (v: number) => roundTo((v * 100) / g, 1);
+  const n: Nutrition100g = { calories: roundTo((item.calories * 100) / g), proteinG: per100(item.proteinG), carbsG: per100(item.carbsG), fatG: per100(item.fatG) };
+  if (typeof item.fiberG === "number") n.fiberG = per100(item.fiberG);
+  if (typeof item.sugarG === "number") n.sugarG = per100(item.sugarG);
+  if (typeof item.sodiumMg === "number") n.sodiumMg = roundTo((item.sodiumMg * 100) / g);
+  if (typeof item.saturatedFatG === "number") n.saturatedFatG = per100(item.saturatedFatG);
+  return { name: item.name, grams: g, nutrition100g: n, amountKnown: known };
 }
 
 /** Lines of text → steps, dropping empty lines and any "1." style numbering. */

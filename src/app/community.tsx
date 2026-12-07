@@ -19,6 +19,8 @@ import { MemberSearchSheet } from "@/components/ui/MemberSearchSheet";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Radius, Spacing } from "@/constants/theme";
 import { useAuth } from "@/lib/auth-context";
+import { roundTo } from "@/lib/dishes";
+import { useSharedRecipes } from "@/lib/queries/dishes";
 import { buildLeaderboardRows, formatLeaderboardContextLabel, leaderboardScopeLabel } from "@/lib/community-formatters";
 import { tapFeedback } from "@/lib/haptics";
 import {
@@ -183,6 +185,9 @@ export default function CommunityScreen() {
   const followUser = useFollowUser();
 
   const winsPreview = (wins.data?.wins ?? []).slice(0, MAX_WINS_PREVIEW);
+  // The newest recipes members have shared with the community or a group; the full list and filters are one tap away.
+  const sharedRecipes = useSharedRecipes();
+  const recipesPreview = (sharedRecipes.data ?? []).slice(0, 3);
   const activityPreview = (feed.data?.items ?? []).slice(0, MAX_ACTIVITY_PREVIEW);
 
   const [noticeVisible, setNoticeVisible] = useState(false);
@@ -259,6 +264,17 @@ export default function CommunityScreen() {
             <Text style={styles.entryTitle}>Groups</Text>
             <Text style={styles.entrySub}>Private, with challenges</Text>
           </Pressable>
+          <Pressable
+            onPress={() => router.push("/shared-recipes" as never)}
+            style={styles.entryCard}
+            accessibilityRole="button"
+            accessibilityLabel="Recipes. Dishes members have shared."
+          >
+            <SnowCap seed={3} />
+            <Ionicons name="restaurant-outline" size={26} color={Color.gold} />
+            <Text style={styles.entryTitle}>Recipes</Text>
+            <Text style={styles.entrySub}>Shared by members</Text>
+          </Pressable>
           {hasGymCommunity ? (
             <Pressable
               onPress={() => router.push("/community/gym")}
@@ -274,6 +290,28 @@ export default function CommunityScreen() {
             </Pressable>
           ) : null}
         </View>
+
+        {recipesPreview.length > 0 ? (
+          <View style={styles.section}>
+            <SectionHeader label="New shared recipes" action={{ label: "See all", onPress: () => router.push("/shared-recipes" as never) }} />
+            <Card style={styles.winsCard}>
+              {recipesPreview.map((rec, i) => (
+                <Pressable
+                  key={rec.id}
+                  onPress={() => router.push({ pathname: "/recipe-view", params: { kind: "shared", id: rec.id } } as never)}
+                  accessibilityRole="button"
+                  style={[styles.recipeRow, i < recipesPreview.length - 1 && styles.recipeRowDivider]}
+                >
+                  <Text style={styles.recipeTitle} numberOfLines={1}>{rec.title}</Text>
+                  <Text style={styles.recipeMeta} numberOfLines={1}>
+                    By {rec.authorName}
+                    {rec.groupName ? ` · ${rec.groupName}` : ""} · {roundTo(rec.perServing.calories)} kcal per serving
+                  </Text>
+                </Pressable>
+              ))}
+            </Card>
+          </View>
+        ) : null}
 
         {winsPreview.length > 0 ? (
           <View style={styles.section}>
@@ -586,6 +624,10 @@ const useStyles = makeLegacyStyles((Color) =>
     entryTitle: { fontSize: 16, fontWeight: "700", color: Color.textPrimary, marginTop: Spacing.xs },
     entrySub: { fontSize: 13, color: Color.textMuted, marginTop: 2 },
     winsCard: { padding: 0, overflow: "hidden" },
+    recipeRow: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm + 2, gap: 2 },
+    recipeRowDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: Color.borderSubtle },
+    recipeTitle: { fontSize: 16, fontWeight: "700", color: Color.textPrimary },
+    recipeMeta: { fontSize: 13, color: Color.textMuted },
     metricRow: {
       flexDirection: "row",
       gap: 2,

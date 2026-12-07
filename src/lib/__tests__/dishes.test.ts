@@ -25,3 +25,20 @@ describe("dish arithmetic", () => {
     expect(tagLabel("gluten-free")).toBe("Gluten free");
   });
 });
+
+import { ingredientFromAiItem } from "@/lib/dishes";
+
+describe("AI items become ingredients", () => {
+  it("uses the grams in the description to get per-100 g figures", () => {
+    const r = ingredientFromAiItem({ name: "Rice", servingDescription: "1 cup (200 g)", calories: 260, proteinG: 5, carbsG: 56, fatG: 0.4 });
+    expect(r.grams).toBe(200);
+    expect(r.nutrition100g.calories).toBe(130);
+    expect(r.amountKnown).toBe(true);
+  });
+  it("when no grams are given, counts the portion as 100 g and says the amount is unknown", () => {
+    const r = ingredientFromAiItem({ name: "Egg", servingDescription: "1 large", calories: 70, proteinG: 6, carbsG: 0.5, fatG: 5 });
+    expect(r.grams).toBe(100);
+    expect(r.nutrition100g.calories).toBe(70);
+    expect(r.amountKnown).toBe(false);
+  });
+});

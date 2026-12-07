@@ -9,6 +9,9 @@ import { makeLegacyStyles, useLegacyColors } from "@/lib/theme";
 import { BlurBackdrop } from "@/components/ui/BlurBackdrop";
 
 const ROW_H = 52;
+// The small gap between rows: the standard for every wheel list in the app.
+const ROW_GAP = 6;
+const STRIDE = ROW_H + ROW_GAP;
 const MAX_VISIBLE = 6.5;
 const ARC_PAD = 8;
 const ARC_DEPTH = 36;
@@ -51,7 +54,7 @@ export function OptionPicker<T extends string>({
   const [scrollY, setScrollY] = useState(0);
   const { height: screenH } = useWindowDimensions();
   // About six or seven rows show at once; a longer list scrolls inside the curve.
-  const viewportHeight = Math.min(options.length, MAX_VISIBLE) * ROW_H + ARC_PAD * 2;
+  const viewportHeight = Math.min(options.length, MAX_VISIBLE) * STRIDE + ARC_PAD * 2;
   const menuHeight = Math.min(viewportHeight + 56, screenH - 120);
   const current = options.find((o) => o.value === value);
 
@@ -99,7 +102,7 @@ export function OptionPicker<T extends string>({
                   const active = o.value === value;
                   // Rows swing out along an arc: furthest to the left at the middle of the visible area, easing back to the right at the top and bottom.
                   const centre = scrollY + viewportHeight / 2 - ARC_PAD;
-                  const rowMid = i * ROW_H + ROW_H / 2;
+                  const rowMid = i * STRIDE + ROW_H / 2;
                   const t = Math.max(-1, Math.min(1, (rowMid - centre) / (viewportHeight / 2)));
                   const shift = ARC_DEPTH * (1 - Math.cos((t * Math.PI) / 2));
                   return (
@@ -166,7 +169,7 @@ const useStyles = makeLegacyStyles((Color) =>
       borderTopLeftRadius: 26,
       borderBottomLeftRadius: 26,
       backgroundColor: "#2A3B5C",
-      marginBottom: 0,
+      marginBottom: ROW_GAP,
     },
     rowActive: { backgroundColor: "#F2F4F8" },
     rowText: { flex: 1, gap: 2 },

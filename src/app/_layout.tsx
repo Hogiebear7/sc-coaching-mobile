@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/Button";
 import { TourHost } from "@/components/ui/TourOverlay";
 import { Radius, Spacing } from "@/constants/theme";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
+import { SPLASH_LOGO_ASPECT_RATIO } from "@/lib/splash-logo";
 import { BillingProvider } from "@/lib/billing/billing-context";
 import { routeFromAppLink } from "@/lib/widgets/app-links";
 import { useNativeWidgets } from "@/lib/widgets/use-native-widgets";
@@ -62,7 +63,7 @@ function onAppStateChange(status: AppStateStatus) {
 // (see the hideAsync() call below) so the branding treatment we actually
 // want — the full logo, generously sized — is what's visible for the
 // loading window, rather than the tiny native-capped icon.
-const SPLASH_LOGO_ASPECT_RATIO = 975 / 378; // matches assets/images/splash-logo-crop-v2.png
+// SPLASH_LOGO_ASPECT_RATIO comes from src/lib/splash-logo.ts (checked against the image by a test).
 
 // How much longer the branded splash stays up after auth status has actually
 // resolved, so the logo isn't just a flash on fast/cached loads.
@@ -104,7 +105,7 @@ function CustomSplashScreen() {
     <View style={styles.splashRoot}>
       <Animated.View style={{ opacity: scOpacity }}>
         <Image
-          source={require("../../assets/images/splash-logo-crop-v2.png")}
+          source={require("../../assets/images/splash-logo-crop-v3.png")}
           style={{ width: logoWidth, height: logoHeight }}
           resizeMode="contain"
         />

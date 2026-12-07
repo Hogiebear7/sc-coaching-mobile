@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { ChipRow, ScreenHeader, SectionLabel } from "@/components/dishes/parts";
+import { ChipGroup, ScreenHeader, SectionLabel } from "@/components/dishes/parts";
 import { Button } from "@/components/ui/Button";
 import { KeyboardAwareScroll } from "@/components/ui/KeyboardAwareScroll";
 import { Stepper } from "@/components/ui/Stepper";
@@ -280,10 +280,7 @@ export default function DishEditScreen() {
         <TextField label="Notes (optional)" value={notes} onChangeText={setNotes} multiline />
 
         {TAG_GROUPS.map((g) => (
-          <View key={g.key}>
-            <SectionLabel>{g.title}</SectionLabel>
-            <ChipRow options={g.options} selected={tags[g.key]} onChange={(next) => setTags((t) => ({ ...t, [g.key]: next }))} />
-          </View>
+          <ChipGroup key={g.key} title={g.title} options={g.options} selected={tags[g.key]} onChange={(next) => setTags((t) => ({ ...t, [g.key]: next }))} emptyLabel="None" />
         ))}
         <Text style={styles.muted}>Dishes of 30 minutes or less are added to Quick & easy automatically.</Text>
 

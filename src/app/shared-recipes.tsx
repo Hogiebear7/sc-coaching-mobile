@@ -1,9 +1,9 @@
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { ChipRow, ScreenHeader, SectionLabel, TagPills } from "@/components/dishes/parts";
+import { ChipGroup, ScreenHeader, TagPills } from "@/components/dishes/parts";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Radius, Spacing } from "@/constants/theme";
 import { TAG_GROUPS, allTagValues, roundTo, tagLabel } from "@/lib/dishes";
@@ -37,10 +37,7 @@ export default function SharedRecipesScreen() {
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <TextInput value={q} onChangeText={setQ} placeholder="Search recipes or ingredients" placeholderTextColor={Color.textFaint} style={styles.search} />
         {TAG_GROUPS.map((g) => (
-          <View key={g.key}>
-            <SectionLabel>{g.title}</SectionLabel>
-            <ChipRow options={g.options} selected={filters[g.key]} onChange={(next) => setFilters((f) => ({ ...f, [g.key]: next }))} single />
-          </View>
+          <ChipGroup key={g.key} title={g.title} options={g.options} selected={filters[g.key]} onChange={(next) => setFilters((f) => ({ ...f, [g.key]: next }))} single />
         ))}
 
         {isLoading ? <ActivityIndicator color={Color.gold} style={{ marginTop: Spacing.xl }} /> : null}

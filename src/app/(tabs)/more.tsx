@@ -54,7 +54,7 @@ export default function MoreScreen() {
   const { user } = useAuth();
   const { data: profile } = useProfile();
   const { data: timeline } = useGoalTimeline();
-  // Once a goal is saved the plan exists, so the row becomes "View your plan" (the same screen, prefilled, so it can be changed).
+  // Once a goal is saved the plan exists, so the row becomes "View your plan" and opens My plan (progress and check-in); changing the plan is a button there.
   const planSetUp = timeline?.goalWeightKg != null;
   const name = profile?.fullName || user?.email || "Member";
   const initials = name
@@ -94,7 +94,7 @@ export default function MoreScreen() {
               {g.rows.map((r, i) => (
                 <Pressable
                   key={r.label}
-                  onPress={() => router.push(r.href as never)}
+                  onPress={() => router.push((r.href === "/onboarding" && planSetUp ? "/my-plan" : r.href) as never)}
                   accessibilityRole="button"
                   style={({ pressed }) => [styles.row, i > 0 && styles.rowDivider, pressed && { opacity: 0.8 }]}
                 >

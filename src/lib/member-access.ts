@@ -46,6 +46,8 @@ export type MemberFeature =
   | "communityLeaderboards"
   | "communityGroups"
   | "communityGym"
+  // Shopping lists shared with up to 4 other people (App tier and up; owner decision 2026-12-07). Mirrors the server.
+  | "sharedShoppingList"
   | "coachMessaging";
 
 // What each feature needs (owner decisions 2026-10-27). "free" = everyone: logging (with food search and custom foods) and notifications stay
@@ -75,6 +77,7 @@ const FEATURE_REQUIRES: Record<MemberFeature, "free" | "digital" | "gymMembershi
   // Mirrors the server's lib/member-access.ts (Community plan, 2026-11). The server checks both on every call; this only decides what to show.
   communityGroups: "digital",
   communityGym: "gymMembership",
+  sharedShoppingList: "digital",
   coachMessaging: "gymMembership",
 };
 

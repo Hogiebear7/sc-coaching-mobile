@@ -35,6 +35,7 @@ import { selectionFeedback, successFeedback, tapFeedback, warningFeedback } from
 import { hasAccess } from "@/lib/member-access";
 import { useFoodFavorites, useRemoveFoodFavorite, type FoodFavorite } from "@/lib/queries/food-favorites";
 import { useMemberAccess, useHasFeature } from "@/lib/queries/profile";
+import { useDishesAvailable } from "@/lib/queries/dishes";
 import { useReduceMotionPref } from "@/lib/use-reduce-motion";
 import {
   MEAL_TYPE_OPTIONS,
@@ -442,6 +443,7 @@ export default function NutritionScreen() {
   const { data: target } = useMyNutritionTarget();
   // Daily calorie and macro targets are part of the App Subscription; Free still logs and sees what it has eaten.
   const canTargets = useHasFeature("calorieTargets");
+  const dishesAvailable = useDishesAvailable();
   const { data: diary } = useNutritionDiary(selectedDate);
   const { data: recentFoods } = useRecentFoods();
   const { data: favorites } = useFoodFavorites();
@@ -855,6 +857,33 @@ export default function NutritionScreen() {
             <GoalTimelineCard collapsible />
           </View>
 
+          {/* My dishes and sharing: shown only once the server has the feature (an older server hides it). Free for everyone. */}
+          {dishesAvailable ? (
+            <View style={styles.section}>
+              <SectionTitle title="Dishes and sharing" />
+              <SnowBox style={styles.list}>
+                {DISH_ROWS.map((r, i) => (
+                  <Pressable
+                    key={r.href}
+                    onPress={() => {
+                      tapFeedback();
+                      router.push(r.href as never);
+                    }}
+                    style={({ pressed }) => [styles.row, i > 0 && styles.rowDivider, pressed && styles.pressed]}
+                    accessibilityRole="button"
+                  >
+                    <Ionicons name={r.icon} size={22} color={colors.text} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.rowTitle}>{r.title}</Text>
+                      <Text style={styles.rowSub}>{r.sub}</Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+                  </Pressable>
+                ))}
+              </SnowBox>
+            </View>
+          ) : null}
+
           {/* Tools */}
           <View style={styles.section}>
             <SectionTitle title="More tools" />
@@ -935,6 +964,12 @@ export default function NutritionScreen() {
     </SafeAreaView>
   );
 }
+
+const DISH_ROWS: { href: string; icon: keyof typeof Ionicons.glyphMap; title: string; sub: string }[] = [
+  { href: "/my-dishes", icon: "restaurant-outline", title: "My dishes", sub: "Build your own dishes and log them in one tap" },
+  { href: "/shared-recipes", icon: "book-outline", title: "Shared recipes", sub: "Recipes from your community and groups" },
+  { href: "/shared-lists", icon: "people-outline", title: "Shared shopping lists", sub: "Share a list with up to 4 other people" },
+];
 
 const TOOL_ROWS: { href: string; icon: keyof typeof Ionicons.glyphMap; title: string; sub: string }[] = [
   { href: "/drink-calculator", icon: "water-outline", title: "Sports drink calculator", sub: "Sport, sweat rate and conditions, tailored to you" },

@@ -1,3 +1,4 @@
+// @ts-nocheck -- reads the PNG with Node fs; the app tsconfig has no Node types. It runs under vitest (Node), not in the app.
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";

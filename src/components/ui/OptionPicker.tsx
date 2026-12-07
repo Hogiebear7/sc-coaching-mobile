@@ -12,7 +12,7 @@ const ROW_H = 52;
 // The small gap between rows: the standard for every wheel list in the app.
 const ROW_GAP = 6;
 const STRIDE = ROW_H + ROW_GAP;
-const MAX_VISIBLE = 6.5;
+const MAX_VISIBLE = 5.5;
 const ARC_PAD = 8;
 const ARC_DEPTH = 36;
 

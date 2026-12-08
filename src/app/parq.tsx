@@ -70,7 +70,7 @@ export default function ParqScreen() {
     return (
       <SafeAreaView style={styles.safe}>
         <View style={styles.centerFill}>
-          <Text style={styles.hint}>The health check isn't available right now. Please try again later.</Text>
+          <Text style={styles.hint}>The health check isn&apos;t available right now. Please try again later.</Text>
           <Button title="Back" onPress={() => router.back()} variant="secondary" style={{ marginTop: Spacing.lg }} />
         </View>
       </SafeAreaView>

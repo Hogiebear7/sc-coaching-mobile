@@ -20,7 +20,7 @@ describe("dish arithmetic", () => {
     expect(parseStepsText("1. Mix\n\n2) Bake\n Serve ")).toEqual(["Mix", "Bake", "Serve"]);
   });
   it("has the agreed pick-lists", () => {
-    expect(TAG_GROUPS.find((g) => g.key === "diet")!.options.map((o) => o.value)).toEqual(["vegetarian", "vegan", "gluten-free", "dairy-free"]);
+    expect(TAG_GROUPS.find((g) => g.key === "diet")!.options.map((o) => o.value)).toEqual(["vegetarian", "vegan", "gluten-free", "dairy-free", "high-protein", "low-carb", "pescatarian", "nut-free", "egg-free"]);
     expect(TAG_GROUPS.find((g) => g.key === "type")!.options.map((o) => o.value)).toContain("baking-savoury");
     expect(tagLabel("gluten-free")).toBe("Gluten free");
   });

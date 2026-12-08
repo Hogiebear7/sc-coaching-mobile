@@ -925,7 +925,7 @@ export default function NutritionScreen() {
               accessibilityState={{ expanded: emphasisOpen }}
               accessibilityLabel="Today's emphasis"
             >
-              <Text style={styles.rowTitle}>Today's emphasis</Text>
+              <Text style={styles.rowTitle}>Today&apos;s emphasis</Text>
               <Ionicons name={emphasisOpen ? "chevron-up" : "chevron-down"} size={20} color={colors.textMuted} />
             </Pressable>
             {emphasisOpen ? (

@@ -15,6 +15,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
+      "react-native": path.resolve(import.meta.dirname, "test-stubs/react-native.ts"),
       "@": path.resolve(import.meta.dirname, "src"),
     },
   },

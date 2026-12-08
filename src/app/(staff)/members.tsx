@@ -78,6 +78,8 @@ export default function StaffMembersScreen() {
   const router = useRouter();
   const { data, isLoading, isError, refetch, isRefetching } = useStaffMembers();
   const [query, setQuery] = useState("");
+  // The search box lives behind a search button in the header corner; it stays open while there is text in it.
+  const [searchOpen, setSearchOpen] = useState(false);
   const [sort, setSort] = useState<"az" | "plan">("az");
   const [group, setGroup] = useState<GroupFilter>("current");
   const setStar = useSetMemberStar();
@@ -112,19 +114,38 @@ export default function StaffMembersScreen() {
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Members</Text>
+        {!(searchOpen || query) ? (
+          <Pressable onPress={() => setSearchOpen(true)} style={styles.searchButton} accessibilityRole="button" accessibilityLabel="Search members">
+            <Ionicons name="search-outline" size={22} color={Color.textPrimary} />
+          </Pressable>
+        ) : null}
       </View>
 
-      <View style={styles.searchRow}>
-        <Ionicons name="search-outline" size={16} color={Color.textFaint} />
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Search by name or email"
-          placeholderTextColor={Color.textFaint}
-          style={styles.searchInput}
-          autoCapitalize="none"
-        />
-      </View>
+      {searchOpen || query ? (
+        <View style={styles.searchRow}>
+          <Ionicons name="search-outline" size={16} color={Color.textFaint} />
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Search by name or email"
+            placeholderTextColor={Color.textFaint}
+            style={styles.searchInput}
+            autoCapitalize="none"
+            autoFocus
+          />
+          <Pressable
+            onPress={() => {
+              setQuery("");
+              setSearchOpen(false);
+            }}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="Close search"
+          >
+            <Ionicons name="close" size={18} color={Color.textFaint} />
+          </Pressable>
+        </View>
+      ) : null}
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.groupRow} style={styles.groupScroll}>
         {GROUP_FILTERS.map((f) => (
@@ -190,6 +211,7 @@ const useStyles = makeLegacyStyles((Color) =>
     safe: { flex: 1, backgroundColor: Color.bg0 },
     header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: Spacing.lg, paddingTop: Spacing.md, paddingBottom: Spacing.md },
     headerTitle: { ...headline(34), letterSpacing: 0.68, color: Color.textPrimary, flexShrink: 1 },
+    searchButton: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: Color.surface2 },
     searchRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -231,7 +253,7 @@ const useStyles = makeLegacyStyles((Color) =>
       borderBottomWidth: 1,
       borderBottomColor: Color.borderSubtle,
     },
-    rowName: { fontSize: 14, fontWeight: "600", color: Color.textPrimary },
+    rowName: { fontSize: 17, fontWeight: "700", color: Color.textPrimary },
     rowEmail: { fontSize: 13, color: Color.textMuted, marginTop: 2 },
     planChip: {
       borderRadius: Radius.pill,

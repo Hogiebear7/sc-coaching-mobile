@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -40,7 +40,20 @@ const TIME_OF_DAY_OPTIONS: { value: TrainingTimeOfDay | null; label: string }[] 
 // through workout-generator.tsx). Mirrors the scan-then-review pattern
 // already used elsewhere in the app (tracker import) rather than
 // committing to a multi-week plan on a single "Generate" tap.
-export default function ProgrammePreviewScreen() {
+// Opened without a generated programme (a stale link, say): go back to the workout generator instead of crashing on the missing data.
+export default function ProgrammePreviewGate() {
+  const { preview } = useLocalSearchParams<{ preview?: string }>();
+  let valid = false;
+  try {
+    valid = typeof preview === "string" && typeof JSON.parse(preview) === "object";
+  } catch {
+    valid = false;
+  }
+  if (!valid) return <Redirect href="/workout-generator" />;
+  return <ProgrammePreviewScreen />;
+}
+
+function ProgrammePreviewScreen() {
   const styles = useStyles();
   const Color = useLegacyColors();
   const router = useRouter();

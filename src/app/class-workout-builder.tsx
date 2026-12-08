@@ -22,6 +22,7 @@ import { LiveColor as Color, Radius, Spacing } from "@/constants/theme";
 import { ApiError } from "@/lib/api-client";
 import { useExerciseLibraryNameIndex } from "@/lib/queries/exercise-library";
 import { SaveToLibraryPrompt } from "@/components/class/SaveToLibraryPrompt";
+import { ClassTimerBar } from "@/components/class/ClassTimerBar";
 import { successFeedback, tapFeedback, warningFeedback } from "@/lib/haptics";
 import {
   useAddExerciseToLibrary,
@@ -1085,6 +1086,8 @@ export default function ClassWorkoutBuilderScreen() {
             </>
           )}
         </KeyboardAwareScroll>
+
+        <ClassTimerBar />
       <Modal visible={pickerOpen} transparent animationType="fade" onRequestClose={() => setPickerOpen(false)}>
         <Pressable style={styles.timeBackdrop} onPress={() => setPickerOpen(false)}>
           <BlurBackdrop />

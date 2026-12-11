@@ -3,10 +3,12 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { PillButton } from "@/components/app/primitives";
 import { Card } from "@/components/ui/Card";
+import { DateField } from "@/components/ui/DateField";
 import { AppRadius, Spacing } from "@/constants/theme";
 import { useAuth } from "@/lib/auth-context";
 import { planLine } from "@/lib/plan-line";
 import { ApiError } from "@/lib/api-client";
+import { localDayKey } from "@/lib/day-key";
 import {
   useEndGymMembership,
   useGrantAppAccess,
@@ -18,7 +20,6 @@ import {
 import { makeStyles, useAppTheme } from "@/lib/theme";
 
 const eur = (n: number | null | undefined) => (n == null ? "—" : `€${n.toFixed(2)}`);
-const ymd = /^\d{4}-\d{2}-\d{2}$/;
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
 // Staff view of one member's access (members.view): the gym Membership, the App Subscription and AI use. Staff who manage access (the server's
@@ -106,22 +107,18 @@ export function StaffAccessCard({ userId }: { userId: string }) {
                   </Pressable>
                 );
               })}
-              <TextInput
-                value={gymEndsOn}
-                onChangeText={setGymEndsOn}
-                placeholder="End date, YYYY-MM-DD (optional)"
-                placeholderTextColor={colors.textMuted}
-                style={styles.input}
-                autoCapitalize="none"
-                accessibilityLabel="Gym Membership end date"
-              />
+              <DateField label="Membership end date (optional)" value={gymEndsOn} onChange={setGymEndsOn} placeholder="No end date" minDate={localDayKey()} />
+              {gymEndsOn ? (
+                <Pressable onPress={() => setGymEndsOn("")} accessibilityRole="button" hitSlop={8}>
+                  <Text style={[styles.hint, { marginBottom: 4 }]}>Clear end date</Text>
+                </Pressable>
+              ) : null}
               <PillButton
                 title={grantGym.isPending ? "Saving…" : "Grant gym Membership"}
                 onPress={() => {
                   if (busy || !chosenPackage) return;
-                  if (gymEndsOn.trim() && !ymd.test(gymEndsOn.trim())) return setMessage("Write the end date as YYYY-MM-DD, or leave it empty.");
                   run(async () => {
-                    const r = await grantGym.mutateAsync({ packageId: chosenPackage, endsOn: gymEndsOn.trim() || null });
+                    const r = await grantGym.mutateAsync({ packageId: chosenPackage, endsOn: gymEndsOn || null });
                     setGymEndsOn("");
                     return r;
                   });
@@ -146,15 +143,12 @@ export function StaffAccessCard({ userId }: { userId: string }) {
           {!complimentary && !a.plan ? (
             <>
               <Text style={styles.label}>Give the App Subscription free</Text>
-              <TextInput
-                value={endsOn}
-                onChangeText={setEndsOn}
-                placeholder="End date, YYYY-MM-DD (optional)"
-                placeholderTextColor={colors.textMuted}
-                style={styles.input}
-                autoCapitalize="none"
-                accessibilityLabel="End date"
-              />
+              <DateField label="End date (optional)" value={endsOn} onChange={setEndsOn} placeholder="No end date" minDate={localDayKey()} />
+              {endsOn ? (
+                <Pressable onPress={() => setEndsOn("")} accessibilityRole="button" hitSlop={8}>
+                  <Text style={[styles.hint, { marginBottom: 4 }]}>Clear end date</Text>
+                </Pressable>
+              ) : null}
               <TextInput
                 value={note}
                 onChangeText={setNote}
@@ -168,8 +162,7 @@ export function StaffAccessCard({ userId }: { userId: string }) {
                 title={grant.isPending ? "Saving…" : "Give free access"}
                 onPress={() => {
                   if (busy) return;
-                  if (endsOn.trim() && !ymd.test(endsOn.trim())) return setMessage("Write the end date as YYYY-MM-DD, or leave it empty.");
-                  run(() => grant.mutateAsync({ endsOn: endsOn.trim() || null, note: note.trim() || null }));
+                  run(() => grant.mutateAsync({ endsOn: endsOn || null, note: note.trim() || null }));
                 }}
                 style={{ marginTop: 10 }}
               />

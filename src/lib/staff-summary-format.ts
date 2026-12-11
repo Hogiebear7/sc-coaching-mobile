@@ -11,6 +11,12 @@ const STATE_LABEL: Record<MemberState, string> = {
   no_recent_data: "Nothing logged recently",
 };
 
+/** "2026-11-12" as "12 Nov 2026", the way the rest of the member page writes dates. Anything else is shown as it came. */
+export function summaryDate(iso: string): string {
+  const d = new Date(`${iso}T00:00:00`);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-IE", { day: "numeric", month: "short", year: "numeric" });
+}
+
 export type StateTone = "good" | "warn" | "bad" | "quiet";
 const STATE_TONE: Record<MemberState, StateTone> = { good: "good", take_care: "warn", caution: "bad", no_recent_data: "quiet" };
 
@@ -39,7 +45,7 @@ export function trainingStats(s: MemberSummary["training"]): Stat[] {
     { label: "Last 30 days", value: plural(s.daysTrainedLast30, "day") },
     {
       label: "Last session",
-      value: s.lastSessionDate ?? "none logged",
+      value: s.lastSessionDate ? summaryDate(s.lastSessionDate) : "none logged",
       hint: s.daysSinceLastSession !== null ? `${s.daysSinceLastSession} ${s.daysSinceLastSession === 1 ? "day" : "days"} ago` : undefined,
     },
     {
@@ -58,7 +64,7 @@ export function trainingStats(s: MemberSummary["training"]): Stat[] {
 
 export function checkInStats(s: MemberSummary["checkIns"]): Stat[] {
   return [
-    { label: "Last 14 days", value: plural(s.checkInsLast14, "check-in"), hint: s.latestDate ? `latest ${s.latestDate}` : undefined },
+    { label: "Last 14 days", value: plural(s.checkInsLast14, "check-in"), hint: s.latestDate ? `latest ${summaryDate(s.latestDate)}` : undefined },
     { label: "Readiness", value: num(s.averageReadiness, "/100"), hint: s.readinessTrend ? `trend: ${s.readinessTrend}` : undefined },
     { label: "Sleep", value: num(s.averageSleepHours, " h") },
     { label: "Soreness / fatigue", value: `${num(s.averageSoreness, "/10")} · ${num(s.averageFatigue, "/5")}` },
@@ -84,13 +90,13 @@ export function nutritionStats(s: MemberSummary["nutrition"]): Stat[] {
 
 export function weightStats(s: MemberSummary["weight"]): Stat[] {
   return [
-    { label: "Latest", value: kg(s.latestKg), hint: s.latestDate ?? undefined },
+    { label: "Latest", value: kg(s.latestKg), hint: s.latestDate ? summaryDate(s.latestDate) : undefined },
     { label: "Change, 30 days", value: signedKg(s.changeLast30DaysKg) },
     { label: "Change, 90 days", value: signedKg(s.changeLast90DaysKg), hint: plural(s.weighInsLast90, "weigh-in") },
     {
       label: "Goal",
       value: kg(s.goalWeightKg),
-      hint: s.kgToGoal !== null ? `${signedKg(s.kgToGoal)} to go${s.goalTargetDate ? ` by ${s.goalTargetDate}` : ""}` : undefined,
+      hint: s.kgToGoal !== null ? `${signedKg(s.kgToGoal)} to go${s.goalTargetDate ? ` by ${summaryDate(s.goalTargetDate)}` : ""}` : undefined,
     },
   ];
 }
@@ -100,14 +106,14 @@ export function classStats(s: MemberSummary["classes"]): Stat[] {
     { label: "Booked, 30 days", value: String(s.bookedLast30) },
     { label: "Attended", value: String(s.attendedLast30) },
     { label: "Missed", value: String(s.missedLast30) },
-    { label: "Last attended", value: s.lastAttendedDate ?? "none yet" },
+    { label: "Last attended", value: s.lastAttendedDate ? summaryDate(s.lastAttendedDate) : "none yet" },
   ];
 }
 
 /** "Next: Strength (2026-11-12 18:00) · Mobility (2026-11-14 09:30)", or null when nothing is booked. */
 export function upcomingClassesLine(upcoming: MemberSummary["classes"]["upcoming"]): string | null {
   if (upcoming.length === 0) return null;
-  return `Next: ${upcoming.map((c) => `${c.title} (${c.date} ${c.startTime})`).join(" · ")}`;
+  return `Next: ${upcoming.map((c) => `${c.title} (${summaryDate(c.date)}, ${c.startTime})`).join(" · ")}`;
 }
 
 // ── Booking a member into a class ────────────────────────────────────────────────────────────────────────────────────────────────────────────

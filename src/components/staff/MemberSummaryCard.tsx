@@ -14,6 +14,7 @@ import {
   weightStats,
   type Stat,
   type StateTone,
+  summaryDate,
 } from "@/lib/staff-summary-format";
 import { useStaffMemberSummary, type HealthNote, type MemberState, type MemberSummary, type SummaryFlag } from "@/lib/queries/staff-community";
 import { makeLegacyStyles, useLegacyColors } from "@/lib/theme";
@@ -50,7 +51,7 @@ export function HealthNoteCallout({ note }: { note: HealthNote }) {
   return (
     <View style={[styles.flag, note.mentionsIllnessOrInjury && styles.flagCaution]}>
       <Text style={[styles.flagText, note.mentionsIllnessOrInjury && styles.flagTextCaution]}>
-        Health note ({note.date}): {note.note}
+        Health note ({summaryDate(note.date)}): {note.note}
       </Text>
     </View>
   );
@@ -91,7 +92,7 @@ export function MemberSummaryCard({ summary }: { summary: MemberSummary }) {
       <View style={styles.head}>
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>Member summary</Text>
-          <Text style={styles.sub}>From what they log. Updated {summary.asOf}.</Text>
+          <Text style={styles.sub}>From what they log. Updated {summaryDate(summary.asOf)}.</Text>
         </View>
         <MemberStatePill state={summary.state} />
       </View>
@@ -104,7 +105,7 @@ export function MemberSummaryCard({ summary }: { summary: MemberSummary }) {
           <View style={styles.recent}>
             {summary.training.recent.map((s) => (
               <Text key={`${s.date}-${s.title}`} style={styles.recentLine}>
-                {s.date} · {s.title}
+                {summaryDate(s.date)} · {s.title}
                 {s.rpe !== null ? ` · RPE ${s.rpe}` : ""}
                 {s.durationMins ? ` · ${s.durationMins} min` : ""}
               </Text>

@@ -381,8 +381,7 @@ export default function StaffMemberScreen() {
 
           <Card style={styles.noteCard}>
             <Text style={styles.noteText}>
-              Billing and account actions (plan changes, refunds, hard delete) still require the staff web app —
-              this device may not show every permission a full admin has.
+              Payments, refunds and deleting an account are done on the website.
             </Text>
             <Button
               title="Manage billing & account on web"

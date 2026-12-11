@@ -91,15 +91,15 @@ describe("weightStats", () => {
     const stats = weightStats({ latestKg: 82.4, latestDate: "2026-11-08", changeLast30DaysKg: -1.2, changeLast90DaysKg: 0.5, weighInsLast90: 1, goalWeightKg: 80, kgToGoal: -2.4, goalTargetDate: "2027-02-01" });
     expect(stats[1].value).toBe("-1.2 kg");
     expect(stats[2]).toMatchObject({ value: "+0.5 kg", hint: "1 weigh-in" });
-    expect(stats[3]).toMatchObject({ value: "80 kg", hint: "-2.4 kg to go by 2027-02-01" });
+    expect(stats[3]).toMatchObject({ value: "80 kg", hint: "-2.4 kg to go by 1 Feb 2027" });
   });
 });
 
 describe("classStats and the next-classes line", () => {
   it("counts attendance and lists what is booked next", () => {
     const classes = { bookedLast30: 8, attendedLast30: 6, missedLast30: 2, lastAttendedDate: "2026-11-05", upcoming: [{ title: "Strength", date: "2026-11-12", startTime: "18:00" }] };
-    expect(classStats(classes).map((s) => s.value)).toEqual(["8", "6", "2", "2026-11-05"]);
-    expect(upcomingClassesLine(classes.upcoming)).toBe("Next: Strength (2026-11-12 18:00)");
+    expect(classStats(classes).map((s) => s.value)).toEqual(["8", "6", "2", "5 Nov 2026"]);
+    expect(upcomingClassesLine(classes.upcoming)).toBe("Next: Strength (12 Nov 2026, 18:00)");
     expect(upcomingClassesLine([])).toBeNull();
   });
 });

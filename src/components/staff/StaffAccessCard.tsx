@@ -5,6 +5,7 @@ import { PillButton } from "@/components/app/primitives";
 import { Card } from "@/components/ui/Card";
 import { AppRadius, Spacing } from "@/constants/theme";
 import { useAuth } from "@/lib/auth-context";
+import { planLine } from "@/lib/plan-line";
 import { ApiError } from "@/lib/api-client";
 import {
   useEndGymMembership,
@@ -19,14 +20,6 @@ import { makeStyles, useAppTheme } from "@/lib/theme";
 const eur = (n: number | null | undefined) => (n == null ? "—" : `€${n.toFixed(2)}`);
 const ymd = /^\d{4}-\d{2}-\d{2}$/;
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-
-function planLine(plan: { source: string; currentPeriodEnd: string | null; trial: boolean } | null): string {
-  if (!plan) return "Free (no App Subscription)";
-  const until = plan.currentPeriodEnd ? ` until ${shortDate(plan.currentPeriodEnd)}` : "";
-  if (plan.source === "staff_grant") return `Complimentary${until || ", no end date"}`;
-  const store = plan.source === "google_play" ? "Google Play" : plan.source === "app_store" ? "App Store" : "store";
-  return `${plan.trial ? "Free trial" : "Paid"} through ${store}${until}`;
-}
 
 // Staff view of one member's access (members.view): the gym Membership, the App Subscription and AI use. Staff who manage access (the server's
 // canManage, members.grantTier) also get the controls the website's "Membership & access" panel has: grant a gym Membership on a chosen package
@@ -141,7 +134,7 @@ export function StaffAccessCard({ userId }: { userId: string }) {
       ) : null}
 
       <Text style={styles.label}>App Subscription</Text>
-      <Text style={styles.value}>{planLine(a.plan)}</Text>
+      <Text style={styles.value}>{planLine(a.plan, a.kind, gym?.active)}</Text>
 
       <Text style={[styles.label, { marginTop: 14 }]}>AI this month</Text>
       <Text style={styles.value}>{aiLine}</Text>

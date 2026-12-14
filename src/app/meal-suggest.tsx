@@ -80,6 +80,8 @@ function SuggestionCard({ suggestion }: { suggestion: MealSuggestion }) {
   const mealGuide = useMealGuide();
   const guide = mealGuide.data;
   const [includeExtra, setIncludeExtra] = useState(true);
+  // The idea's time is a first guess; once the steps are written their own times replace it, so the card never shows two different totals.
+  const minutes = guide?.prepMinutes != null && guide.cookMinutes != null ? guide.prepMinutes + guide.cookMinutes : suggestion.estimatedMinutes;
   const [favorited, setFavorited] = useState(false);
 
   async function handleLog() {
@@ -132,7 +134,13 @@ function SuggestionCard({ suggestion }: { suggestion: MealSuggestion }) {
         ingredients: (guide?.ingredients.length ? guide.ingredients : suggestion.ingredientsUsed).map(parseIngredientText),
         notes: suggestion.description || null,
         source: "meal-suggest",
-        ...(guide ? { steps: guide.steps } : {}),
+        ...(guide ? { steps: guide.steps, prepMinutes: guide.prepMinutes, cookMinutes: guide.cookMinutes } : {}),
+        nutrition: {
+          calories: suggestion.estimatedCalories,
+          proteinG: suggestion.estimatedProteinG,
+          carbsG: suggestion.estimatedCarbsG,
+          fatG: suggestion.estimatedFatG,
+        },
       });
       // Replacing an earlier copy saved without the steps.
       if (saved) deleteRecipe.mutate(saved.id);
@@ -147,10 +155,10 @@ function SuggestionCard({ suggestion }: { suggestion: MealSuggestion }) {
     <Card style={styles.suggestionCard}>
       <Text style={styles.suggestionTitle}>{suggestion.title}</Text>
       {suggestion.description ? <Text style={styles.suggestionDesc}>{suggestion.description}</Text> : null}
-      {suggestion.estimatedMinutes ? (
+      {minutes ? (
         <View style={styles.savedRow}>
           <Ionicons name="time-outline" size={14} color={Color.gold} />
-          <Text style={styles.savedText}>About {suggestion.estimatedMinutes} min</Text>
+          <Text style={styles.savedText}>About {minutes} min</Text>
         </View>
       ) : null}
 

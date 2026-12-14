@@ -53,6 +53,15 @@ export function useAddFoodFavorite() {
   });
 }
 
+export function useUpdateFoodFavorite() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { id: string; mealType?: MealType; name?: string; scale?: number; calories?: number; proteinG?: number; carbsG?: number; fatG?: number }) =>
+      apiFetch<{ success: true }>("/api/mobile/nutrition/food/favorites/update", { method: "POST", body: input }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["food-favorites"] }),
+  });
+}
+
 export function useRemoveFoodFavorite() {
   const qc = useQueryClient();
   return useMutation({

@@ -10,24 +10,29 @@ export interface RecipeIngredient {
   unit: string | null;
 }
 
-export interface Recipe {
+export interface RecipeDetails {
+  steps?: string[];
+  prepMinutes?: number | null;
+  cookMinutes?: number | null;
+  nutrition?: { calories: number; proteinG: number; carbsG: number; fatG: number };
+}
+
+export interface Recipe extends RecipeDetails {
   id: string;
   userId: string;
   title: string;
   ingredients: RecipeIngredient[];
   notes: string | null;
   source: "meal-suggest" | "manual";
-  steps?: string[];
   createdAt: string;
   updatedAt: string;
 }
 
-export interface CreateRecipeInput {
+export interface CreateRecipeInput extends RecipeDetails {
   title: string;
   ingredients: RecipeIngredient[];
   notes?: string | null;
   source: "meal-suggest" | "manual";
-  steps?: string[];
 }
 
 export function useRecipes() {
@@ -45,6 +50,16 @@ export function useCreateRecipe() {
         method: "POST",
         body: input,
       }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["recipes"] }),
+  });
+}
+
+// Adds the method and times to a recipe saved without them.
+export function useUpdateRecipe() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: RecipeDetails & { id: string }) =>
+      apiFetch<{ success: true }>("/api/mobile/nutrition/recipes/update", { method: "POST", body: input }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["recipes"] }),
   });
 }

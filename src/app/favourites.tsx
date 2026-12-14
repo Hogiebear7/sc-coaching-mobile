@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -18,6 +18,7 @@ import { todayDateString } from "@/lib/workout-formatters";
 export default function FavouritesScreen() {
   const styles = useStyles();
   const Color = useLegacyColors();
+  const router = useRouter();
   const { date: dateParam } = useLocalSearchParams<{ date?: string }>();
   const date = dateParam ?? todayDateString();
   const { data: favorites, isLoading } = useFoodFavorites();
@@ -70,12 +71,17 @@ export default function FavouritesScreen() {
               <SectionLabel>{meal.label}</SectionLabel>
               {list.map((f) => (
                 <View key={f.id} style={styles.card}>
-                  <View style={{ flex: 1 }}>
+                  <Pressable
+                    style={{ flex: 1 }}
+                    onPress={() => router.push({ pathname: "/edit-favourite", params: { id: f.id, date } } as never)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Edit ${f.name}`}
+                  >
                     <Text style={styles.cardTitle}>{f.name}</Text>
                     <Text style={styles.muted}>
                       {added === f.id ? "Added to your diary" : `${f.calories} kcal · P ${f.proteinG} · C ${f.carbsG} · F ${f.fatG}`}
                     </Text>
-                  </View>
+                  </Pressable>
                   <Pressable onPress={() => confirmRemove(f)} style={styles.icon} accessibilityRole="button" accessibilityLabel={`Remove ${f.name} from favourites`}>
                     <Ionicons name="trash-outline" size={18} color={Color.textFaint} />
                   </Pressable>

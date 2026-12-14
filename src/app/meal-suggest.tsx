@@ -26,8 +26,8 @@ import { ApiError } from "@/lib/auth-context";
 import { MEAL_TYPE_OPTIONS, useCreateFoodEntry, type MealType } from "@/lib/queries/nutrition-diary";
 import { formatGrams, pickExtras, type NutrientExtras } from "@/lib/nutrient-extras";
 import { useAddFoodFavorite } from "@/lib/queries/food-favorites";
-import { useMealSuggest, type MealSuggestion } from "@/lib/queries/meal-suggest";
-import { useCreateRecipe } from "@/lib/queries/recipes";
+import { useMealGuide, useMealSuggest, type MealSuggestion } from "@/lib/queries/meal-suggest";
+import { useCreateRecipe, useDeleteRecipe } from "@/lib/queries/recipes";
 import { useReceiptScan } from "@/lib/queries/receipt-scan";
 import { todayDateString } from "@/lib/workout-formatters";
 import { makeLegacyStyles, useLegacyColors } from "@/lib/theme";
@@ -73,7 +73,13 @@ function SuggestionCard({ suggestion }: { suggestion: MealSuggestion }) {
   const createRecipe = useCreateRecipe();
   const addFavorite = useAddFoodFavorite();
   const [logged, setLogged] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const router = useRouter();
+  // The saved copy, and whether it was saved with the steps.
+  const [saved, setSaved] = useState<{ id: string; withSteps: boolean } | null>(null);
+  const deleteRecipe = useDeleteRecipe();
+  const mealGuide = useMealGuide();
+  const guide = mealGuide.data;
+  const [includeExtra, setIncludeExtra] = useState(true);
   const [favorited, setFavorited] = useState(false);
 
   async function handleLog() {
@@ -121,13 +127,16 @@ function SuggestionCard({ suggestion }: { suggestion: MealSuggestion }) {
   async function handleSaveRecipe() {
     tapFeedback();
     try {
-      await createRecipe.mutateAsync({
+      const created = await createRecipe.mutateAsync({
         title: suggestion.title,
-        ingredients: suggestion.ingredientsUsed.map(parseIngredientText),
+        ingredients: (guide?.ingredients.length ? guide.ingredients : suggestion.ingredientsUsed).map(parseIngredientText),
         notes: suggestion.description || null,
         source: "meal-suggest",
+        ...(guide ? { steps: guide.steps } : {}),
       });
-      setSaved(true);
+      // Replacing an earlier copy saved without the steps.
+      if (saved) deleteRecipe.mutate(saved.id);
+      setSaved({ id: created.data.id, withSteps: !!guide });
       trackEvent("meal_suggest_recipe_saved", { title: suggestion.title });
     } catch {
       // Swallow — button reverts, member can retry.
@@ -138,6 +147,12 @@ function SuggestionCard({ suggestion }: { suggestion: MealSuggestion }) {
     <Card style={styles.suggestionCard}>
       <Text style={styles.suggestionTitle}>{suggestion.title}</Text>
       {suggestion.description ? <Text style={styles.suggestionDesc}>{suggestion.description}</Text> : null}
+      {suggestion.estimatedMinutes ? (
+        <View style={styles.savedRow}>
+          <Ionicons name="time-outline" size={14} color={Color.gold} />
+          <Text style={styles.savedText}>About {suggestion.estimatedMinutes} min</Text>
+        </View>
+      ) : null}
 
       {suggestion.ingredientsUsed.length > 0 ? (
         <View style={styles.ingredientRow}>
@@ -191,6 +206,56 @@ function SuggestionCard({ suggestion }: { suggestion: MealSuggestion }) {
         </View>
       ) : null}
 
+      {guide ? (
+        <View style={{ gap: 6, marginTop: Spacing.sm }}>
+          {guide.prepMinutes != null && guide.cookMinutes != null ? (
+            <Text style={styles.savedText}>
+              Prep {guide.prepMinutes} min · Cook {guide.cookMinutes} min
+            </Text>
+          ) : null}
+          {guide.ingredients.map((line, i) => (
+            <Text key={`i-${i}`} style={styles.suggestionDesc}>
+              • {line}
+            </Text>
+          ))}
+          {guide.steps.map((step, i) => (
+            <Text key={`s-${i}`} style={styles.suggestionDesc}>
+              {i + 1}. {step}
+            </Text>
+          ))}
+        </View>
+      ) : (
+        <View style={{ gap: 6, marginVertical: Spacing.sm }}>
+          {suggestion.crossSuggestion ? (
+            <Pressable
+              onPress={() => setIncludeExtra((v) => !v)}
+              style={styles.saveRecipeRow}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: includeExtra }}
+            >
+              <Ionicons name={includeExtra ? "checkbox" : "square-outline"} size={18} color={Color.gold} />
+              <Text style={styles.saveRecipeText}>Include the extra ingredient</Text>
+            </Pressable>
+          ) : null}
+          <Button
+            title="Show me how to make it"
+            loading={mealGuide.isPending}
+            onPress={() => {
+              tapFeedback();
+              mealGuide.mutate({
+                title: suggestion.title,
+                description: suggestion.description,
+                ingredients: suggestion.ingredientsUsed,
+                addition: includeExtra ? suggestion.crossSuggestion : null,
+              });
+            }}
+          />
+          {mealGuide.isError ? (
+            <Text style={styles.suggestionDesc}>{mealGuide.error instanceof ApiError ? mealGuide.error.message : "Couldn't write the steps. Try again."}</Text>
+          ) : null}
+        </View>
+      )}
+
       {logged ? (
         <View style={styles.loggedRow}>
           <Ionicons name="checkmark-circle" size={16} color={Color.success} />
@@ -221,15 +286,15 @@ function SuggestionCard({ suggestion }: { suggestion: MealSuggestion }) {
         </>
       )}
 
-      {saved ? (
-        <View style={styles.savedRow}>
+      {saved && (saved.withSteps || !guide) ? (
+        <Pressable onPress={() => router.push("/shopping-list?view=recipes" as never)} style={styles.savedRow} accessibilityRole="link">
           <Ionicons name="bookmark" size={14} color={Color.gold} />
-          <Text style={styles.savedText}>Saved to recipes</Text>
-        </View>
+          <Text style={styles.savedText}>Saved to recipes · View</Text>
+        </Pressable>
       ) : (
         <Pressable onPress={handleSaveRecipe} disabled={createRecipe.isPending} style={styles.saveRecipeRow}>
           <Ionicons name="bookmark-outline" size={14} color={Color.gold} />
-          <Text style={styles.saveRecipeText}>{createRecipe.isPending ? "Saving…" : "Save recipe"}</Text>
+          <Text style={styles.saveRecipeText}>{createRecipe.isPending ? "Saving…" : saved ? "Save the steps too" : "Save recipe"}</Text>
         </Pressable>
       )}
 

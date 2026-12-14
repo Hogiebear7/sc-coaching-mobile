@@ -17,8 +17,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { PillButton, RoundIconButton, SectionTitle } from "@/components/app/primitives";
 import { DayCompleteCard } from "@/components/nutrition/DayCompleteCard";
 import { TrainingTipCard } from "@/components/nutrition/TrainingTipCard";
-import { BodyWeightCard } from "@/components/ui/BodyWeightCard";
-import { GoalTimelineCard } from "@/components/ui/GoalTimelineCard";
 import { Card } from "@/components/ui/Card";
 import { ContinueWorkoutPill } from "@/components/ui/ContinueWorkoutPill";
 import { InfoModal } from "@/components/ui/InfoModal";
@@ -664,6 +662,12 @@ export default function NutritionScreen() {
         <View style={styles.body}>
           <TrainingTipCard target={target} />
 
+          {/* Hydration */}
+          <View style={styles.section} {...tourTarget("nutrition.hydration")}>
+            <SectionTitle title="Hydration" />
+            <HydrationCard date={selectedDate} />
+          </View>
+
           {/* Diary */}
           <View style={[styles.section, styles.diarySection]} {...tourTarget("nutrition.diary")}>
             <SectionTitle title="Diary" action="Add food" onAction={() => addFood()} />
@@ -706,7 +710,15 @@ export default function NutritionScreen() {
                     {hasEntries && isExpanded
                       ? mealEntries.map((e) => (
                           <View key={e.id} style={styles.entryRow}>
-                            <View style={{ flex: 1 }}>
+                            <Pressable
+                              style={{ flex: 1 }}
+                              onPress={() => {
+                                tapFeedback();
+                                router.push({ pathname: "/edit-entry", params: { id: e.id, date: selectedDate } } as never);
+                              }}
+                              accessibilityRole="button"
+                              accessibilityLabel={`Edit ${e.name}`}
+                            >
                               <Text style={styles.entryName}>{e.name}</Text>
                               <View style={styles.entryMacros}>
                                 <Text style={styles.entryKcal}>{e.calories} kcal</Text>
@@ -714,7 +726,7 @@ export default function NutritionScreen() {
                                 <MacroChip letter="C" value={e.carbsG} color={dc.carbs} />
                                 <MacroChip letter="F" value={e.fatG} color={dc.fat} />
                               </View>
-                            </View>
+                            </Pressable>
                             <Pressable
                               onPress={() => {
                                 warningFeedback();
@@ -799,6 +811,15 @@ export default function NutritionScreen() {
                       <Text style={styles.quietText}>Nothing logged recently.</Text>
                     )
                   ) : (favorites?.length ?? 0) > 0 ? (
+                    <>
+                    <Pressable
+                      onPress={() => router.push({ pathname: "/favourites", params: { date: selectedDate } } as never)}
+                      style={{ alignSelf: "flex-end", paddingVertical: 8 }}
+                      accessibilityRole="button"
+                      accessibilityLabel="See all favourites"
+                    >
+                      <Text style={styles.rowSub}>See all</Text>
+                    </Pressable>
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickRow}>
                       {favorites!.map((f: FoodFavorite) => (
                         <View key={f.id} style={styles.quickChip}>
@@ -823,6 +844,7 @@ export default function NutritionScreen() {
                         </View>
                       ))}
                     </ScrollView>
+                    </>
                   ) : (
                     <Text style={styles.quietText}>No favourites yet — save one from the star icon when adding a food.</Text>
                   )}
@@ -839,81 +861,40 @@ export default function NutritionScreen() {
             />
           </View>
 
-          {/* Hydration */}
-          <View style={styles.section} {...tourTarget("nutrition.hydration")}>
-            <SectionTitle title="Hydration" />
-            <HydrationCard date={selectedDate} />
-          </View>
-
-          {/* Weight */}
+          {/* One box for dishes, lists and tools. Dishes are free for everyone; the tools are part of the App Subscription. */}
           <View style={styles.section}>
-            <SectionTitle title="Weight check-in" />
-            <BodyWeightCard compact />
-          </View>
-
-          {/* Goal timeline: moved here from Profile. The headline shows; the inputs and projections open on demand. */}
-          <View style={styles.section} {...tourTarget("nutrition.timeline")}>
-            <SectionTitle title="Goal timeline" />
-            <GoalTimelineCard collapsible />
-          </View>
-
-          {/* My dishes and sharing: shown only once the server has the feature (an older server hides it). Free for everyone. */}
-          {dishesAvailable ? (
-            <View style={styles.section}>
-              <SectionTitle title="Dishes and sharing" />
-              <SnowBox style={styles.list}>
-                {DISH_ROWS.map((r, i) => (
-                  <Pressable
-                    key={r.href}
-                    onPress={() => {
-                      tapFeedback();
-                      router.push(r.href as never);
-                    }}
-                    style={({ pressed }) => [styles.row, i > 0 && styles.rowDivider, pressed && styles.pressed]}
-                    accessibilityRole="button"
-                  >
-                    <Ionicons name={r.icon} size={22} color={colors.text} />
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.rowTitle}>{r.title}</Text>
-                      <Text style={styles.rowSub}>{r.sub}</Text>
-                    </View>
-                    <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-                  </Pressable>
-                ))}
-              </SnowBox>
-            </View>
-          ) : null}
-
-          {/* Tools */}
-          <View style={styles.section}>
-            <SectionTitle title="More tools" />
-            {hasAccess(access, "nutritionMoreTools") ? (
-              <SnowBox style={styles.list}>
-                {TOOL_ROWS.map((r, i) => (
-                  <Pressable
-                    key={r.href}
-                    onPress={() => {
-                      tapFeedback();
-                      router.push(r.href as never);
-                    }}
-                    style={({ pressed }) => [styles.row, i > 0 && styles.rowDivider, pressed && styles.pressed]}
-                    accessibilityRole="button"
-                  >
-                    <Ionicons name={r.icon} size={22} color={colors.text} />
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.rowTitle}>{r.title}</Text>
-                      <Text style={styles.rowSub}>{r.sub}</Text>
-                    </View>
-                    <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-                  </Pressable>
-                ))}
-              </SnowBox>
-            ) : (
+            <SectionTitle title="Dishes and tools" />
+            {(() => {
+              const rows = [...(dishesAvailable ? DISH_ROWS : []), ...(hasAccess(access, "nutritionMoreTools") ? TOOL_ROWS : [])];
+              return rows.length > 0 ? (
+                <SnowBox style={styles.list}>
+                  {rows.map((r, i) => (
+                    <Pressable
+                      key={r.href}
+                      onPress={() => {
+                        tapFeedback();
+                        router.push(r.href as never);
+                      }}
+                      style={({ pressed }) => [styles.row, i > 0 && styles.rowDivider, pressed && styles.pressed]}
+                      accessibilityRole="button"
+                    >
+                      <Ionicons name={r.icon} size={22} color={colors.text} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.rowTitle}>{r.title}</Text>
+                        <Text style={styles.rowSub}>{r.sub}</Text>
+                      </View>
+                      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+                    </Pressable>
+                  ))}
+                </SnowBox>
+              ) : null;
+            })()}
+            {hasAccess(access, "nutritionMoreTools") ? null : (
               <UpsellCard icon="construct-outline" title="More Tools" body="Sports drink calculator, weekly training, meal ideas, and shopping list" />
             )}
           </View>
 
-          {/* Today's emphasis: under More tools, collapsed until opened */}
+          {/* Today's emphasis: under the tools, collapsed until opened */}
           <View style={styles.section}>
             <Pressable
               onPress={() => {
@@ -968,14 +949,14 @@ export default function NutritionScreen() {
 const DISH_ROWS: { href: string; icon: keyof typeof Ionicons.glyphMap; title: string; sub: string }[] = [
   { href: "/my-dishes", icon: "restaurant-outline", title: "My dishes", sub: "Build your own dishes and log them in one tap" },
   { href: "/shared-recipes", icon: "book-outline", title: "Shared recipes", sub: "Recipes from your community and groups" },
-  { href: "/shared-lists", icon: "people-outline", title: "Shared shopping lists", sub: "Share a list with up to 4 other people" },
 ];
 
 const TOOL_ROWS: { href: string; icon: keyof typeof Ionicons.glyphMap; title: string; sub: string }[] = [
   { href: "/drink-calculator", icon: "water-outline", title: "Sports drink calculator", sub: "Sport, sweat rate and conditions, tailored to you" },
   { href: "/weekly-training", icon: "calendar-outline", title: "Weekly training", sub: "Your typical week: gym, sport, anything else" },
   { href: "/meal-suggest", icon: "camera-outline", title: "What can I make?", sub: "Photo or list your ingredients for meal ideas" },
-  { href: "/shopping-list", icon: "cart-outline", title: "Shopping list", sub: "Your list, plus ingredients from saved recipes" },
+  { href: "/shopping-list", icon: "cart-outline", title: "Shopping list", sub: "Your own list and the ones you share" },
+  { href: "/shopping-list?view=recipes", icon: "bookmark-outline", title: "Saved recipes", sub: "Meal ideas you saved, with their ingredients" },
 ];
 
 // One macro: label, consumed / target, and a bar in the macro's data colour.

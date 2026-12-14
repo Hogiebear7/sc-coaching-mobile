@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { RecipePhoto } from "@/components/dishes/RecipePhoto";
 import { ChipRow, ScreenHeader, SectionLabel, TagPills } from "@/components/dishes/parts";
+import { AddToLists } from "@/components/nutrition/AddToLists";
 import { Button } from "@/components/ui/Button";
 import { Stepper } from "@/components/ui/Stepper";
 import { Radius, Spacing } from "@/constants/theme";
@@ -14,21 +15,18 @@ import { localDayKey } from "@/lib/day-key";
 import { allTagValues, ingredientLine, ingredientTotals, perServing, roundTo, scaledGrams, tagLabel, type DishIngredient, type DishTags, EMPTY_TAGS, type Nutrition100g } from "@/lib/dishes";
 import { hasAccess } from "@/lib/member-access";
 import {
-  useAddSharedListItems,
   useDeleteDish,
   useDishes,
   useReportRecipe,
   useRestoreDish,
   useSaveSharedRecipe,
   useSetDishPhoto,
-  useSharedLists,
   useSharedRecipes,
   useShareDish,
   useUnshareRecipe,
 } from "@/lib/queries/dishes";
 import { MEAL_TYPE_OPTIONS, useCreateFoodEntry, type MealType } from "@/lib/queries/nutrition-diary";
 import { useMemberAccess } from "@/lib/queries/profile";
-import { useAddShoppingListItems } from "@/lib/queries/shopping-list";
 import { makeLegacyStyles } from "@/lib/theme";
 
 // One recipe screen for all three things you can open: a dish of your own (kind=dish), a recipe another member shared (kind=shared), and a
@@ -53,7 +51,6 @@ export default function RecipeViewScreen() {
   const canShare = hasAccess(access, "communityGroups");
   const { data: dishes, isLoading: dishesLoading } = useDishes();
   const { data: shared, isLoading: sharedLoading } = useSharedRecipes();
-  const { data: lists } = useSharedLists();
 
   const dish = kind === "dish" ? dishes?.find((d) => d.id === params.id) : undefined;
   const recipe = kind === "shared" ? shared?.find((r) => r.id === params.id) : undefined;
@@ -75,10 +72,8 @@ export default function RecipeViewScreen() {
   const [cooking, setCooking] = useState<number | null>(null); // servings being cooked; null = as written
   const [eaten, setEaten] = useState(1); // servings I am logging
   const [meal, setMeal] = useState<MealType>("lunch");
-  const [targetList, setTargetList] = useState<string[]>([]); // [] = my own list
 
   const logEntry = useCreateFoodEntry();
-  const addPersonal = useAddShoppingListItems();
   const saveShared = useSaveSharedRecipe();
   const report = useReportRecipe();
   const share = useShareDish();
@@ -86,7 +81,6 @@ export default function RecipeViewScreen() {
   const restore = useRestoreDish();
   const del = useDeleteDish();
   const setPhoto = useSetDishPhoto();
-  const addToShared = useAddSharedListItems(targetList[0] ?? "");
 
   if (!view) {
     return (
@@ -118,14 +112,6 @@ export default function RecipeViewScreen() {
         onError: (e) => Alert.alert("Couldn't log it", e instanceof Error ? e.message : "Try again."),
       }
     );
-  }
-
-  function addAll() {
-    const lines = items.map((i) => ingredientLine(i.name, i.grams));
-    const done = () => Alert.alert("Added", "All the ingredients are on your shopping list.");
-    const fail = (e: unknown) => Alert.alert("Couldn't add", e instanceof Error ? e.message : "Try again.");
-    if (targetList[0]) addToShared.mutate(lines, { onSuccess: done, onError: fail });
-    else addPersonal.mutate(lines.map((displayText) => ({ displayText })), { onSuccess: done, onError: fail });
   }
 
   async function pickPhoto(source: "camera" | "library") {
@@ -199,14 +185,7 @@ export default function RecipeViewScreen() {
             <Text style={styles.muted}>{roundTo(i.grams)} g</Text>
           </View>
         ))}
-        <Button title="Add all to shopping list" variant="secondary" onPress={addAll} loading={addPersonal.isPending || addToShared.isPending} />
-        {lists && lists.length > 0 ? (
-          <>
-            <Text style={styles.muted}>Add to:</Text>
-            <ChipRow options={[{ value: "", label: "My list" }, ...lists.map((l) => ({ value: l.id, label: l.name }))].filter((o) => o.value)} selected={targetList} onChange={setTargetList} single />
-            <Text style={styles.muted}>{targetList[0] ? "Going to the shared list you picked." : "Going to your own list. Pick a shared list to send it there instead."}</Text>
-          </>
-        ) : null}
+        <AddToLists items={items.map((i) => ({ displayText: ingredientLine(i.name, i.grams) }))} />
 
         {view.steps.length > 0 ? (
           <>

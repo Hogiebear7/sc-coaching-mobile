@@ -9,10 +9,15 @@ import { KeyboardAwareScroll } from "@/components/ui/KeyboardAwareScroll";
 import { Stepper } from "@/components/ui/Stepper";
 import { TextField } from "@/components/ui/TextField";
 import { Spacing } from "@/constants/theme";
-import { successFeedback } from "@/lib/haptics";
+import { successFeedback, tapFeedback } from "@/lib/haptics";
+import { parseIngredientText } from "@/lib/ingredient-text";
+import { hasAccess } from "@/lib/member-access";
 import { pickExtras } from "@/lib/nutrient-extras";
 import { useFoodFavorites, useUpdateFoodFavorite, type FoodFavorite } from "@/lib/queries/food-favorites";
+import { useMealGuide } from "@/lib/queries/meal-suggest";
 import { MEAL_TYPE_OPTIONS, useCreateFoodEntry, type MealType } from "@/lib/queries/nutrition-diary";
+import { useMemberAccess } from "@/lib/queries/profile";
+import { useCreateRecipe, useRecipes } from "@/lib/queries/recipes";
 import { makeLegacyStyles, useLegacyColors } from "@/lib/theme";
 import { todayDateString } from "@/lib/workout-formatters";
 
@@ -57,6 +62,33 @@ function EditForm({ favorite, date }: { favorite: FoodFavorite; date: string }) 
   // Numbers the member has typed themselves. Everything else follows the amount.
   const [typed, setTyped] = useState<Partial<Record<NumberKey, string>>>({});
   const [error, setError] = useState<string | null>(null);
+  const access = useMemberAccess();
+  const { data: recipes } = useRecipes();
+  const mealGuide = useMealGuide();
+  const createRecipe = useCreateRecipe();
+
+  async function showHow() {
+    tapFeedback();
+    setError(null);
+    const open = (id: string) => router.push({ pathname: "/saved-recipe", params: { id } } as never);
+    const existing = recipes?.find((r) => r.title.toLowerCase() === favorite.name.toLowerCase());
+    if (existing) return open(existing.id);
+    try {
+      const made = await mealGuide.mutateAsync({ title: favorite.name, description: "", ingredients: [], addition: null });
+      const created = await createRecipe.mutateAsync({
+        title: favorite.name,
+        ingredients: (made.ingredients.length ? made.ingredients : [favorite.name]).map(parseIngredientText),
+        source: "meal-suggest",
+        steps: made.steps,
+        prepMinutes: made.prepMinutes,
+        cookMinutes: made.cookMinutes,
+        nutrition: { calories: favorite.calories, proteinG: favorite.proteinG, carbsG: favorite.carbsG, fatG: favorite.fatG },
+      });
+      open(created.data.id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't write the steps. Try again.");
+    }
+  }
 
   function typedNumbers(): Partial<Record<NumberKey, number>> | null {
     const numbers: Partial<Record<NumberKey, number>> = {};
@@ -146,6 +178,9 @@ function EditForm({ favorite, date }: { favorite: FoodFavorite; date: string }) 
       {error ? <Text style={styles.error}>{error}</Text> : null}
       <Button title="Add to diary, just this time" onPress={addOnce} loading={create.isPending} disabled={update.isPending} />
       <Button title="Save to favourite for good" variant="secondary" onPress={saveFavourite} loading={update.isPending} disabled={create.isPending} />
+      {hasAccess(access, "nutritionMoreTools") ? (
+        <Button title="Show me how to make it" variant="secondary" onPress={showHow} loading={mealGuide.isPending || createRecipe.isPending} />
+      ) : null}
     </KeyboardAwareScroll>
   );
 }

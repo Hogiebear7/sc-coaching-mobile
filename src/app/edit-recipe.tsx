@@ -4,14 +4,18 @@ import { useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { ScreenHeader, SectionLabel } from "@/components/dishes/parts";
+import { ChipRow, ScreenHeader, SectionLabel } from "@/components/dishes/parts";
 import { Button } from "@/components/ui/Button";
 import { KeyboardAwareScroll } from "@/components/ui/KeyboardAwareScroll";
 import { TextField } from "@/components/ui/TextField";
 import { Radius, Spacing } from "@/constants/theme";
+import { successFeedback } from "@/lib/haptics";
 import { parseIngredientText } from "@/lib/ingredient-text";
+import { useMealGuide } from "@/lib/queries/meal-suggest";
+import { MEAL_TYPE_OPTIONS, useCreateFoodEntry, type MealType } from "@/lib/queries/nutrition-diary";
 import { useRecipes, useUpdateRecipe, type Recipe } from "@/lib/queries/recipes";
 import { makeLegacyStyles, useLegacyColors } from "@/lib/theme";
+import { todayDateString } from "@/lib/workout-formatters";
 
 const MAX_STEPS = 20;
 const MACROS = [
@@ -21,7 +25,7 @@ const MACROS = [
   { key: "fatG", label: "Fat (g)" },
 ] as const;
 
-// Make a saved recipe your own: name, ingredients, steps, times, macros and notes.
+// Make a saved recipe your own: name, ingredients, steps, times, macros and notes. Save it for good, or just log today's version.
 export default function EditRecipeScreen() {
   const styles = useStyles();
   const Color = useLegacyColors();
@@ -57,30 +61,74 @@ function EditForm({ recipe }: { recipe: Recipe }) {
   const [macros, setMacros] = useState(() => Object.fromEntries(MACROS.map(({ key }) => [key, recipe.nutrition?.[key]?.toString() ?? ""])));
   const [notes, setNotes] = useState(recipe.notes ?? "");
   const [error, setError] = useState<string | null>(null);
+  const guide = useMealGuide();
+  const log = useCreateFoodEntry();
+  const [meal, setMeal] = useState<MealType>(() => {
+    const hour = new Date().getHours();
+    return hour < 11 ? "breakfast" : hour < 15 ? "lunch" : hour < 21 ? "dinner" : "snack";
+  });
 
-  function save() {
+  const asLines = (text: string) => text.split("\n").map((l) => l.trim()).filter(Boolean);
+  const ingredientsChanged = asLines(ingredients).join("\n") !== recipe.ingredients.map((i) => i.displayText.trim()).join("\n");
+  // Numbers the member typed themselves are always kept; otherwise changed ingredients mean a new estimate.
+  const macrosTyped = MACROS.some(({ key }) => macros[key] !== (recipe.nutrition?.[key]?.toString() ?? ""));
+  const willEstimate = ingredientsChanged && !macrosTyped;
+
+  /** Everything checked and read, with the macros re-estimated when needed. Null (with a message shown) when something is wrong. */
+  async function prepare(needMacros: boolean) {
     setError(null);
-    const lines = ingredients.split("\n").map((l) => l.trim()).filter(Boolean);
-    if (!title.trim()) return setError("Give the recipe a name.");
-    if (lines.length === 0) return setError("Add at least one ingredient.");
+    const lines = asLines(ingredients);
+    const stop = (message: string) => {
+      setError(message);
+      return null;
+    };
+    if (!title.trim()) return stop("Give the recipe a name.");
+    if (lines.length === 0) return stop("Add at least one ingredient.");
     const times = [readNumber(prep), readNumber(cook)];
     const values = MACROS.map(({ key }) => readNumber(macros[key]));
-    if ([...times, ...values].some((v) => Number.isNaN(v))) return setError("Times and macros must be zero or more.");
+    if ([...times, ...values].some((v) => Number.isNaN(v))) return stop("Times and macros must be zero or more.");
     const filled = values.filter((v) => v !== null).length;
-    if (filled > 0 && filled < MACROS.length) return setError("Fill in all four of calories, protein, carbs and fat, or leave them all empty.");
+    if (filled > 0 && filled < MACROS.length) return stop("Fill in all four of calories, protein, carbs and fat, or leave them all empty.");
+
+    let nutrition = filled ? { calories: values[0]!, proteinG: values[1]!, carbsG: values[2]!, fatG: values[3]! } : null;
+    if (willEstimate || (needMacros && !nutrition)) {
+      try {
+        const made = await guide.mutateAsync({ title: title.trim(), description: notes.trim(), ingredients: lines, addition: null });
+        if (!made.nutrition) return stop("Couldn't estimate the macros. Type them in below instead.");
+        nutrition = made.nutrition;
+      } catch (e) {
+        return stop(e instanceof Error ? e.message : "Couldn't estimate the macros. Type them in below instead.");
+      }
+    }
+    return { lines, times, nutrition };
+  }
+
+  const fail = (e: unknown) => setError(e instanceof Error ? e.message : "Couldn't save that. Try again.");
+
+  async function save() {
+    const ready = await prepare(false);
+    if (!ready) return;
     update.mutate(
       {
         id: recipe.id,
         title: title.trim(),
-        ingredients: lines.map(parseIngredientText),
+        ingredients: ready.lines.map(parseIngredientText),
         steps: steps.map((s) => s.trim()).filter(Boolean),
-        prepMinutes: times[0],
-        cookMinutes: times[1],
+        prepMinutes: ready.times[0],
+        cookMinutes: ready.times[1],
         notes: notes.trim(),
-        ...(filled ? { nutrition: { calories: values[0]!, proteinG: values[1]!, carbsG: values[2]!, fatG: values[3]! } } : {}),
+        ...(ready.nutrition ? { nutrition: ready.nutrition } : {}),
       },
-      { onSuccess: () => router.back(), onError: (e) => setError(e instanceof Error ? e.message : "Couldn't save that. Try again.") }
+      { onSuccess: () => router.back(), onError: fail }
     );
+  }
+
+  // Today's version goes in the diary; the saved recipe is left exactly as it was.
+  async function logOnly() {
+    const ready = await prepare(true);
+    if (!ready?.nutrition) return;
+    successFeedback();
+    log.mutate({ date: todayDateString(), mealType: meal, name: title.trim(), ...ready.nutrition }, { onSuccess: () => router.back(), onError: fail });
   }
 
   return (
@@ -131,8 +179,12 @@ function EditForm({ recipe }: { recipe: Recipe }) {
       <SectionLabel>Notes</SectionLabel>
       <TextInput value={notes} onChangeText={setNotes} multiline maxLength={500} style={styles.input} accessibilityLabel="Notes" />
 
+      {willEstimate ? <Text style={styles.hint}>You changed the ingredients, so calories and macros will be estimated again when you save or log.</Text> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Button title="Save recipe" onPress={save} loading={update.isPending} />
+      <Button title="Save recipe for good" onPress={save} loading={update.isPending || guide.isPending} disabled={log.isPending} />
+      <SectionLabel>Or, without changing the saved recipe</SectionLabel>
+      <ChipRow single options={MEAL_TYPE_OPTIONS} selected={[meal]} onChange={(next) => next[0] && setMeal(next[0] as MealType)} />
+      <Button title="Just for today: log it" variant="secondary" onPress={logOnly} loading={log.isPending || guide.isPending} disabled={update.isPending} />
     </KeyboardAwareScroll>
   );
 }
@@ -158,5 +210,6 @@ const useStyles = makeLegacyStyles((Color) =>
     icon: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
     muted: { fontSize: 14, color: Color.textMuted, textAlign: "center", padding: Spacing.lg },
     error: { fontSize: 13, color: Color.danger },
+    hint: { fontSize: 13, color: Color.textMuted, lineHeight: 18 },
   })
 );

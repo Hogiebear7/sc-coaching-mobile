@@ -17,94 +17,119 @@ import {
 } from "@/lib/queries/weekly-training";
 import { makeLegacyStyles, useLegacyColors } from "@/lib/theme";
 
-// Keep a week to use again, or put a kept one back on the screen. Choosing one changes nothing until the member saves.
-export function TrainingTemplates({ sessions, onUse }: { sessions: WeeklyTrainingSession[]; onUse: (template: TrainingTemplate) => void }) {
+const fail = (title: string) => (e: unknown) => Alert.alert(title, e instanceof Error ? e.message : "Try again.");
+
+// On a session: keep it under a name, to add to other days later.
+export function SaveSessionTemplate({ session }: { session: WeeklyTrainingSession }) {
   const styles = useStyles();
   const Color = useLegacyColors();
-  const { data: templates } = useTrainingTemplates();
   const save = useSaveTrainingTemplate();
-  const remove = useDeleteTrainingTemplate();
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState("");
-  const [used, setUsed] = useState<TrainingTemplate | null>(null);
-
-  const fail = (title: string) => (e: unknown) => Alert.alert(title, e instanceof Error ? e.message : "Try again.");
+  const [saved, setSaved] = useState<string | null>(null);
+  // Changing the session afterwards means it can be saved again.
+  const now = JSON.stringify(session);
 
   function saveTemplate() {
     if (!name.trim()) return;
     successFeedback();
     save.mutate(
-      { name: name.trim(), sessions },
+      { name: name.trim(), sessions: [session] },
       {
         onSuccess: () => {
           setNaming(false);
-          setName("");
+          setSaved(now);
         },
         onError: fail("Couldn't save the template"),
       }
     );
   }
 
+  if (naming) {
+    return (
+      <View style={{ gap: Spacing.sm }}>
+        <TextField label="Template name" value={name} onChangeText={setName} maxLength={40} autoFocus />
+        <Button title="Save template" onPress={saveTemplate} loading={save.isPending} disabled={!name.trim()} />
+      </View>
+    );
+  }
+  const done = saved === now;
+  return (
+    <Pressable
+      disabled={done}
+      onPress={() => {
+        tapFeedback();
+        setName(session.label.slice(0, 40));
+        setNaming(true);
+      }}
+      style={styles.link}
+      accessibilityRole="button"
+    >
+      <Ionicons name={done ? "checkmark" : "bookmark-outline"} size={16} color={Color.gold} />
+      <Text style={styles.linkText}>{done ? "Saved as a template" : "Save session as template"}</Text>
+    </Pressable>
+  );
+}
+
+// Under a day: add a copy of a saved session to it. Nothing is kept until the member saves the week.
+export function UseSessionTemplate({ onUse }: { onUse: (template: TrainingTemplate) => void }) {
+  const { data: templates } = useTrainingTemplates();
+  if (!templates?.length) return null;
+  return (
+    <View style={{ marginBottom: Spacing.sm }}>
+      <OptionPicker<string>
+        title="Add a saved session"
+        placeholder="Add a saved session"
+        options={templates.map((t) => ({ value: t.id, label: t.name }))}
+        value={null}
+        onChange={(id) => {
+          const chosen = templates.find((t) => t.id === id);
+          if (chosen) onUse(chosen);
+        }}
+      />
+    </View>
+  );
+}
+
+// At the foot of the screen: the saved sessions, to delete ones no longer wanted.
+export function ManageTemplates() {
+  const styles = useStyles();
+  const Color = useLegacyColors();
+  const { data: templates } = useTrainingTemplates();
+  const remove = useDeleteTrainingTemplate();
+  if (!templates?.length) return null;
+
   function confirmDelete(t: TrainingTemplate) {
     warningFeedback();
-    Alert.alert("Delete template?", `"${t.name}" will be deleted. Your current week stays as it is.`, [
+    Alert.alert("Delete template?", `"${t.name}" will be deleted. Your week stays as it is.`, [
       { text: "Cancel", style: "cancel" },
-      { text: "Delete", style: "destructive", onPress: () => remove.mutate(t.id, { onSuccess: () => setUsed(null), onError: fail("Couldn't delete it") }) },
+      { text: "Delete", style: "destructive", onPress: () => remove.mutate(t.id, { onError: fail("Couldn't delete it") }) },
     ]);
   }
 
   return (
     <Card style={styles.card} snow={false}>
-      <Text style={styles.title}>Templates</Text>
-      {templates?.length ? (
-        <OptionPicker<string>
-          title="Use a template"
-          placeholder="Use a saved week"
-          options={templates.map((t) => ({ value: t.id, label: t.name, hint: `${t.sessions.length} session${t.sessions.length === 1 ? "" : "s"}` }))}
-          value={used?.id ?? null}
-          onChange={(id) => {
-            const chosen = templates.find((t) => t.id === id);
-            if (!chosen) return;
-            setUsed(chosen);
-            onUse(chosen);
-          }}
-        />
-      ) : null}
-      {used ? (
-        <View style={styles.usedRow}>
-          <Text style={[styles.muted, { flex: 1 }]}>&quot;{used.name}&quot; is in. Press Save to keep it.</Text>
-          <Pressable onPress={() => confirmDelete(used)} style={styles.icon} accessibilityRole="button" accessibilityLabel={`Delete template ${used.name}`}>
+      <Text style={styles.title}>Saved sessions</Text>
+      {templates.map((t) => (
+        <View key={t.id} style={styles.row}>
+          <Text style={styles.name}>{t.name}</Text>
+          <Pressable onPress={() => confirmDelete(t)} style={styles.icon} accessibilityRole="button" accessibilityLabel={`Delete template ${t.name}`}>
             <Ionicons name="trash-outline" size={18} color={Color.textFaint} />
           </Pressable>
         </View>
-      ) : null}
-
-      {naming ? (
-        <>
-          <TextField label="Template name" value={name} onChangeText={setName} placeholder="e.g. In season" maxLength={40} autoFocus />
-          <Button title="Save template" onPress={saveTemplate} loading={save.isPending} disabled={!name.trim()} />
-        </>
-      ) : (
-        <Button
-          title="Save this week as a template"
-          variant="secondary"
-          disabled={sessions.length === 0}
-          onPress={() => {
-            tapFeedback();
-            setNaming(true);
-          }}
-        />
-      )}
+      ))}
     </Card>
   );
 }
 
 const useStyles = makeLegacyStyles((Color) =>
   StyleSheet.create({
-    card: { padding: Spacing.md, gap: Spacing.sm, marginTop: Spacing.sm },
+    link: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44 },
+    linkText: { fontSize: 14, fontWeight: "600", color: Color.gold },
+    card: { padding: Spacing.md, marginTop: Spacing.sm },
     title: { fontSize: 14, fontWeight: "700", color: Color.textPrimary },
-    muted: { fontSize: 13, color: Color.textMuted },
-    usedRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+    row: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+    name: { flex: 1, fontSize: 15, color: Color.textSecondary },
     icon: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   })
 );

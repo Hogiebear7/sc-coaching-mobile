@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { KeyboardAwareScroll } from "@/components/ui/KeyboardAwareScroll";
 import { OptionPicker, type PickerOption } from "@/components/ui/OptionPicker";
-import { TrainingTemplates } from "@/components/ui/TrainingTemplates";
+import { ManageTemplates, SaveSessionTemplate, UseSessionTemplate } from "@/components/ui/TrainingTemplates";
 import { Radius, Spacing } from "@/constants/theme";
 import { ApiError } from "@/lib/auth-context";
 import { tapFeedback } from "@/lib/haptics";
@@ -167,15 +167,13 @@ export default function WeeklyTrainingScreen() {
     setSessions((prev) => [...prev, newSession(day)]);
   }
 
-  // Sessions that came from a class booking or a programme belong to those, not to the member's own plan.
-  const isOwn = (s: WeeklyTrainingSession) => !s.sourceBookingId && !s.sourceProgramId;
   const named = (s: WeeklyTrainingSession) => ({ ...s, label: s.label.trim() || (ACTIVITY_OPTIONS.find((o) => o.value === s.activityType)?.label ?? "Session") });
 
-  // Swaps the member's own sessions for the template's; booked and programme ones stay.
-  function applyTemplate(template: TrainingTemplate) {
+  // Adds a copy of the saved session to the day; its own saved day is ignored.
+  function addFromTemplate(day: TrainingDayOfWeek, template: TrainingTemplate) {
     tapFeedback();
     setError(null);
-    setSessions((prev) => [...prev.filter((s) => !isOwn(s)), ...template.sessions.map((t) => ({ ...newSession(t.dayOfWeek), ...t }))]);
+    setSessions((prev) => [...prev, ...template.sessions.map((t) => ({ ...newSession(day), ...t, dayOfWeek: day }))]);
   }
 
   async function handleSave() {
@@ -271,6 +269,8 @@ export default function WeeklyTrainingScreen() {
                     </Pressable>
                   </View>
 
+                  <UseSessionTemplate onUse={(t) => addFromTemplate(day, t)} />
+
                   {daySessions.length === 0 ? (
                     <Text style={styles.dayEmptyText}>Nothing set</Text>
                   ) : (
@@ -335,6 +335,7 @@ export default function WeeklyTrainingScreen() {
                         {s.activityType !== "rest" && (s.intensity === null || s.estimatedDurationMins == null) ? (
                           <Text style={styles.fieldHint}>For your calories, anything not set counts as moderate and 60 minutes.</Text>
                         ) : null}
+                        <SaveSessionTemplate session={named(s)} />
                         <View style={styles.recurringRow}>
                           <View style={styles.chipRow}>
                             <Chip label="Every week" active={s.recurring} onPress={() => updateSession(s.id, { recurring: true })} />
@@ -351,7 +352,7 @@ export default function WeeklyTrainingScreen() {
               );
             })}
 
-            <TrainingTemplates sessions={sessions.filter(isOwn).map(named)} onUse={applyTemplate} />
+            <ManageTemplates />
 
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
           </KeyboardAwareScroll>

@@ -264,7 +264,7 @@ export function useUpdateFoodEntry() {
       apiFetch<{ success: true }>("/api/mobile/nutrition/diary/update", { method: "POST", body }),
     onSuccess: (_res, vars) => {
       qc.invalidateQueries({ queryKey: ["nutrition-diary", vars.date] });
-      qc.invalidateQueries({ queryKey: ["recent-foods"] });
+      qc.invalidateQueries({ queryKey: ["nutrition-recent-foods"] });
       qc.invalidateQueries({ queryKey: ["my-nutrition-target"] });
       qc.invalidateQueries({ queryKey: ["weekly-nutrition-targets"] });
     },

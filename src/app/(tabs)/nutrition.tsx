@@ -741,6 +741,24 @@ export default function NutritionScreen() {
                           </View>
                         ))
                       : null}
+                    {hasEntries && isExpanded ? (
+                      <View style={styles.entryRow}>
+                        <Pressable
+                          onPress={() => router.push({ pathname: "/save-meal", params: { date: selectedDate, mealType: meal.value } } as never)}
+                          style={{ paddingVertical: 8 }}
+                          accessibilityRole="button"
+                        >
+                          <Text style={styles.rowSub}>Save this meal</Text>
+                        </Pressable>
+                        <Pressable
+                          onPress={() => router.push({ pathname: "/meals", params: { date: selectedDate, mealType: meal.value, tab: "copy" } } as never)}
+                          style={{ paddingVertical: 8, marginLeft: "auto" }}
+                          accessibilityRole="button"
+                        >
+                          <Text style={styles.rowSub}>Copy from another day</Text>
+                        </Pressable>
+                      </View>
+                    ) : null}
                   </View>
                 );
               })}

@@ -431,6 +431,17 @@ export default function LogFoodScreen() {
             ))}
           </View>
 
+          <View style={[styles.customFoodRow, { marginTop: Spacing.sm }]}>
+            <Pressable onPress={() => router.push({ pathname: "/meals", params: { date, mealType, tab: "saved" } } as never)} style={styles.quickLink} accessibilityRole="button">
+              <Ionicons name="bookmarks-outline" size={13} color={Color.textMuted} />
+              <Text style={styles.quickLinkText}>Saved meals</Text>
+            </Pressable>
+            <Pressable onPress={() => router.push({ pathname: "/meals", params: { date, mealType, tab: "copy" } } as never)} style={styles.quickLink} accessibilityRole="button">
+              <Ionicons name="copy-outline" size={13} color={Color.textMuted} />
+              <Text style={styles.quickLinkText}>Copy from another day</Text>
+            </Pressable>
+          </View>
+
           {canSearch ? (
             <>
               <Text style={[styles.fieldLabel, { marginTop: Spacing.md }]}>Search foods</Text>

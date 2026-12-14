@@ -295,6 +295,8 @@ function AuthGate() {
       <Stack.Screen name="log-food" options={{ presentation: "modal" }} />
       <Stack.Screen name="edit-entry" options={{ presentation: "card" }} />
       <Stack.Screen name="favourites" options={{ presentation: "card" }} />
+      <Stack.Screen name="meals" options={{ presentation: "card" }} />
+      <Stack.Screen name="save-meal" options={{ presentation: "card" }} />
       <Stack.Screen name="barcode-scan" options={{ presentation: "fullScreenModal" }} />
       <Stack.Screen name="label-scan" options={{ presentation: "fullScreenModal" }} />
       <Stack.Screen name="custom-food" options={{ presentation: "modal" }} />

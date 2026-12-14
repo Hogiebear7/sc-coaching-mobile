@@ -17,6 +17,7 @@ import { KeyboardAwareScroll } from "@/components/ui/KeyboardAwareScroll";
 
 import { BodyFatCard } from "@/components/ui/BodyFatCard";
 import { BodyWeightCard } from "@/components/ui/BodyWeightCard";
+import { GoalTimelineCard } from "@/components/ui/GoalTimelineCard";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { PregnancySummaryRow } from "@/components/pregnancy/PregnancyCards";
@@ -670,6 +671,11 @@ export default function ProfileScreen() {
 
               <Text style={[styles.label, styles.labelSpaced]}>Body fat %</Text>
               <BodyFatCard />
+            </View>
+
+            <View {...tourTarget("profile.timeline")}>
+              <Text style={[styles.label, styles.labelSpaced]}>Goal timeline</Text>
+              <GoalTimelineCard collapsible />
             </View>
 
 

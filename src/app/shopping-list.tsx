@@ -1,9 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { SharedListsPanel } from "@/components/nutrition/SharedListsPanel";
 import { Button } from "@/components/ui/Button";
 import { KeyboardAwareScroll } from "@/components/ui/KeyboardAwareScroll";
 import { Card } from "@/components/ui/Card";
@@ -20,10 +21,11 @@ import {
   useToggleShoppingListItem,
   type ShoppingListItem,
 } from "@/lib/queries/shopping-list";
+import { useDishesAvailable } from "@/lib/queries/dishes";
 import { useDeleteRecipe, useRecipes, type Recipe } from "@/lib/queries/recipes";
 import { makeLegacyStyles, useLegacyColors } from "@/lib/theme";
 
-type ViewMode = "list" | "recipes";
+type ViewMode = "list" | "shared" | "recipes";
 
 function formatQuantity(item: ShoppingListItem): string | null {
   if (item.quantity === null) return null;
@@ -178,6 +180,11 @@ function RecipeCard({ recipe }: { recipe: Recipe }) {
           </Text>
         ))}
         {recipe.notes ? <Text style={styles.recipeNotes}>{recipe.notes}</Text> : null}
+        {recipe.steps?.map((step, idx) => (
+          <Text key={`step-${idx}`} style={styles.recipeIngredient}>
+            {idx + 1}. {step}
+          </Text>
+        ))}
         <View style={styles.recipeActionsRow}>
           <Button
             title={added ? "Added" : "Add ingredients to list"}
@@ -238,7 +245,9 @@ export default function ShoppingListScreen() {
   const styles = useStyles();
   const Color = useLegacyColors();
   const router = useRouter();
-  const [view, setView] = useState<ViewMode>("list");
+  const { view: viewParam } = useLocalSearchParams<{ view?: string }>();
+  const [view, setView] = useState<ViewMode>(viewParam === "recipes" ? "recipes" : "list");
+  const sharedAvailable = useDishesAvailable();
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
@@ -252,15 +261,20 @@ export default function ShoppingListScreen() {
 
       <View style={styles.viewToggle}>
         <Pressable onPress={() => setView("list")} style={[styles.viewChip, view === "list" && styles.viewChipActive]}>
-          <Text style={[styles.viewChipText, view === "list" && styles.viewChipTextActive]}>List</Text>
+          <Text style={[styles.viewChipText, view === "list" && styles.viewChipTextActive]}>My list</Text>
         </Pressable>
+        {sharedAvailable ? (
+          <Pressable onPress={() => setView("shared")} style={[styles.viewChip, view === "shared" && styles.viewChipActive]}>
+            <Text style={[styles.viewChipText, view === "shared" && styles.viewChipTextActive]}>Shared</Text>
+          </Pressable>
+        ) : null}
         <Pressable onPress={() => setView("recipes")} style={[styles.viewChip, view === "recipes" && styles.viewChipActive]}>
-          <Text style={[styles.viewChipText, view === "recipes" && styles.viewChipTextActive]}>Recipes</Text>
+          <Text style={[styles.viewChipText, view === "recipes" && styles.viewChipTextActive]}>Saved recipes</Text>
         </Pressable>
       </View>
 
       <KeyboardAwareScroll contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        {view === "list" ? <ShoppingListView /> : <RecipesView />}
+        {view === "list" ? <ShoppingListView /> : view === "shared" ? <SharedListsPanel /> : <RecipesView />}
       </KeyboardAwareScroll>
     </SafeAreaView>
   );

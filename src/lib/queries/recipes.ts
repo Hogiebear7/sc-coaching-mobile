@@ -17,6 +17,7 @@ export interface Recipe {
   ingredients: RecipeIngredient[];
   notes: string | null;
   source: "meal-suggest" | "manual";
+  steps?: string[];
   createdAt: string;
   updatedAt: string;
 }
@@ -26,6 +27,7 @@ export interface CreateRecipeInput {
   ingredients: RecipeIngredient[];
   notes?: string | null;
   source: "meal-suggest" | "manual";
+  steps?: string[];
 }
 
 export function useRecipes() {

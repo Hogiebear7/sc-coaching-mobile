@@ -601,6 +601,14 @@ export default function LogFoodScreen() {
                         ))}
                       </View>
 
+                      <Pressable
+                        onPress={() => router.push({ pathname: "/favourites", params: { date } } as never)}
+                        style={{ alignSelf: "flex-end", paddingVertical: Spacing.sm }}
+                        accessibilityRole="button"
+                      >
+                        <Text style={styles.favoriteToggleText}>See all</Text>
+                      </Pressable>
+
                       <TextInput
                         value={favoritesSearch}
                         onChangeText={setFavoritesSearch}

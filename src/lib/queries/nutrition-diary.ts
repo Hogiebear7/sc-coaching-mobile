@@ -139,6 +139,10 @@ export interface FoodEntry extends NutrientExtras {
   proteinG: number;
   carbsG: number;
   fatG: number;
+  /** How much was logged, when the food came with a serving. */
+  servingLabel?: string | null;
+  servingGrams?: number | null;
+  quantity?: number | null;
   createdAt: string;
 }
 
@@ -234,6 +238,33 @@ export function useDeleteFoodEntry() {
       apiFetch<{ success: true }>("/api/mobile/nutrition/diary/delete", { method: "POST", body: { id } }),
     onSuccess: (_res, vars) => {
       qc.invalidateQueries({ queryKey: ["nutrition-diary", vars.date] });
+      qc.invalidateQueries({ queryKey: ["my-nutrition-target"] });
+      qc.invalidateQueries({ queryKey: ["weekly-nutrition-targets"] });
+    },
+  });
+}
+
+export interface UpdateFoodEntryInput {
+  id: string;
+  date: string;
+  mealType?: MealType;
+  name?: string;
+  /** How much of the logged amount it really was: 1.5 is half as much again. */
+  scale?: number;
+  calories?: number;
+  proteinG?: number;
+  carbsG?: number;
+  fatG?: number;
+}
+
+export function useUpdateFoodEntry() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ date: _date, ...body }: UpdateFoodEntryInput) =>
+      apiFetch<{ success: true }>("/api/mobile/nutrition/diary/update", { method: "POST", body }),
+    onSuccess: (_res, vars) => {
+      qc.invalidateQueries({ queryKey: ["nutrition-diary", vars.date] });
+      qc.invalidateQueries({ queryKey: ["recent-foods"] });
       qc.invalidateQueries({ queryKey: ["my-nutrition-target"] });
       qc.invalidateQueries({ queryKey: ["weekly-nutrition-targets"] });
     },

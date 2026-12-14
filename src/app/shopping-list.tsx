@@ -5,10 +5,8 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { SharedListsPanel } from "@/components/nutrition/SharedListsPanel";
-import { Button } from "@/components/ui/Button";
 import { KeyboardAwareScroll } from "@/components/ui/KeyboardAwareScroll";
 import { Card } from "@/components/ui/Card";
-import { Collapsible } from "@/components/ui/Collapsible";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Radius, Spacing } from "@/constants/theme";
 import { trackEvent } from "@/lib/analytics";
@@ -22,7 +20,7 @@ import {
   type ShoppingListItem,
 } from "@/lib/queries/shopping-list";
 import { useDishesAvailable } from "@/lib/queries/dishes";
-import { useDeleteRecipe, useRecipes, type Recipe } from "@/lib/queries/recipes";
+import { useRecipes, type Recipe } from "@/lib/queries/recipes";
 import { makeLegacyStyles, useLegacyColors } from "@/lib/theme";
 
 type ViewMode = "list" | "shared" | "recipes";
@@ -154,52 +152,22 @@ function ShoppingListView() {
 function RecipeCard({ recipe }: { recipe: Recipe }) {
   const styles = useStyles();
   const Color = useLegacyColors();
-  const addItems = useAddShoppingListItems();
-  const deleteRecipe = useDeleteRecipe();
-  const [added, setAdded] = useState(false);
-
-  function handleAddToList() {
-    tapFeedback();
-    addItems.mutate(
-      recipe.ingredients.map((ing) => ({ ...ing, sourceRecipeId: recipe.id })),
-      {
-        onSuccess: () => {
-          setAdded(true);
-          trackEvent("shopping_list_recipe_ingredients_added", { recipeId: recipe.id, count: recipe.ingredients.length });
-        },
-      }
-    );
-  }
+  const router = useRouter();
+  const minutes = recipe.prepMinutes != null && recipe.cookMinutes != null ? recipe.prepMinutes + recipe.cookMinutes : null;
 
   return (
-    <Card style={styles.recipeCard}>
-      <Collapsible title={recipe.title} summary={`${recipe.ingredients.length} ingredient${recipe.ingredients.length === 1 ? "" : "s"}`}>
-        {recipe.ingredients.map((ing, idx) => (
-          <Text key={idx} style={styles.recipeIngredient}>
-            {ing.displayText}
+    <Pressable onPress={() => router.push({ pathname: "/saved-recipe", params: { id: recipe.id } } as never)} accessibilityRole="button">
+      <Card style={{ ...styles.recipeCard, flexDirection: "row", alignItems: "center", gap: Spacing.sm }}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.itemText}>{recipe.title}</Text>
+          <Text style={styles.itemQty}>
+            {minutes != null ? `About ${minutes} min · ` : ""}
+            {recipe.ingredients.length} ingredient{recipe.ingredients.length === 1 ? "" : "s"}
           </Text>
-        ))}
-        {recipe.notes ? <Text style={styles.recipeNotes}>{recipe.notes}</Text> : null}
-        {recipe.steps?.map((step, idx) => (
-          <Text key={`step-${idx}`} style={styles.recipeIngredient}>
-            {idx + 1}. {step}
-          </Text>
-        ))}
-        <View style={styles.recipeActionsRow}>
-          <Button
-            title={added ? "Added" : "Add ingredients to list"}
-            variant="secondary"
-            onPress={handleAddToList}
-            disabled={added}
-            loading={addItems.isPending}
-            style={{ flex: 1 }}
-          />
-          <Pressable onPress={() => deleteRecipe.mutate(recipe.id)} hitSlop={8} style={styles.recipeDeleteButton}>
-            <Ionicons name="trash-outline" size={18} color={Color.textFaint} />
-          </Pressable>
         </View>
-      </Collapsible>
-    </Card>
+        <Ionicons name="chevron-forward" size={18} color={Color.textFaint} />
+      </Card>
+    </Pressable>
   );
 }
 

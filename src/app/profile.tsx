@@ -17,6 +17,8 @@ import { KeyboardAwareScroll } from "@/components/ui/KeyboardAwareScroll";
 
 import { BodyFatCard } from "@/components/ui/BodyFatCard";
 import { BodyWeightCard } from "@/components/ui/BodyWeightCard";
+import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
+import { OptionPicker } from "@/components/ui/OptionPicker";
 import { GoalTimelineCard } from "@/components/ui/GoalTimelineCard";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -59,19 +61,15 @@ function Chip({
   label,
   active,
   onPress,
-  variant = "primary",
 }: {
   label: string;
   active: boolean;
   onPress: () => void;
-  variant?: "primary" | "secondary";
 }) {
   const styles = useStyles();
-  const activeStyle = variant === "secondary" ? styles.chipActiveSecondary : styles.chipActive;
-  const activeTextStyle = variant === "secondary" ? styles.chipTextActiveSecondary : styles.chipTextActive;
   return (
-    <Pressable onPress={onPress} style={[styles.chip, active && activeStyle]}>
-      <Text style={[styles.chipText, active && activeTextStyle]}>{label}</Text>
+    <Pressable onPress={onPress} style={[styles.chip, active && styles.chipActive]}>
+      <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
     </Pressable>
   );
 }
@@ -80,24 +78,6 @@ function truncateSummary(value: string, max: number): string {
   const trimmed = value.trim();
   if (!trimmed) return "Not set";
   return trimmed.length > max ? `${trimmed.slice(0, max).trimEnd()}…` : trimmed;
-}
-
-function CollapsibleSection({ title, summary, children }: { title: string; summary: string; children: ReactNode }) {
-  const styles = useStyles();
-  const Color = useLegacyColors();
-  const [open, setOpen] = useState(false);
-  return (
-    <View>
-      <Pressable onPress={() => setOpen((o) => !o)} style={styles.collapsibleHeader}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.label}>{title}</Text>
-          {!open ? <Text style={styles.collapsibleSummary}>{summary}</Text> : null}
-        </View>
-        <Ionicons name={open ? "chevron-up" : "chevron-down"} size={16} color={Color.textFaint} />
-      </Pressable>
-      {open ? <View style={{ marginTop: Spacing.sm }}>{children}</View> : null}
-    </View>
-  );
 }
 
 function SummaryRow({ label, value }: { label: string; value: string }) {
@@ -474,12 +454,13 @@ export default function ProfileScreen() {
             <View {...tourTarget("profile.goals")}>
             <Text style={[styles.sectionLabel, styles.sectionLabelSpaced]}>Coaching goals</Text>
             <Card style={styles.detailsCard}>
-              <Text style={styles.label}>Primary goal</Text>
-              <View style={styles.chipRow}>
-                {GOALS.map((g) => (
-                  <Chip key={g} label={g} active={primaryGoal === g} onPress={() => setPrimaryGoal(g)} />
-                ))}
-              </View>
+              <OptionPicker<PrimaryGoal>
+                label="Primary goal"
+                title="Primary goal"
+                options={GOALS.map((g) => ({ value: g, label: g }))}
+                value={primaryGoal}
+                onChange={setPrimaryGoal}
+              />
 
               {primaryGoal === "Sports Performance" ? (
                 <TextField
@@ -492,19 +473,13 @@ export default function ProfileScreen() {
               ) : null}
 
               <View style={styles.labelSpaced}>
-                <CollapsibleSection title="Secondary goal (optional)" summary={secondaryGoal ?? "Not set"}>
-                  <View style={styles.chipRow}>
-                    {GOALS.map((g) => (
-                      <Chip
-                        key={g}
-                        label={g}
-                        active={secondaryGoal === g}
-                        onPress={() => setSecondaryGoal(secondaryGoal === g ? null : g)}
-                        variant="secondary"
-                      />
-                    ))}
-                  </View>
-                </CollapsibleSection>
+                <OptionPicker<PrimaryGoal | "none">
+                  label="Secondary goal (optional)"
+                  title="Secondary goal"
+                  options={[{ value: "none" as const, label: "Not set" }, ...GOALS.map((g) => ({ value: g, label: g }))]}
+                  value={secondaryGoal ?? "none"}
+                  onChange={(g) => setSecondaryGoal(g === "none" ? null : g)}
+                />
               </View>
 
               <View style={styles.labelSpaced}>
@@ -528,21 +503,13 @@ export default function ProfileScreen() {
                 Optional — powers your nutrition suggestions. Change these any time.
               </Text>
 
-              <CollapsibleSection
+              <OptionPicker
+                label="Dietary preference"
                 title="Dietary preference"
-                summary={optionLabel(DIETARY_PREFERENCES, dietaryPreference)}
-              >
-                <View style={styles.chipRow}>
-                  {DIETARY_PREFERENCES.map((opt) => (
-                    <Chip
-                      key={opt.value}
-                      label={opt.label}
-                      active={dietaryPreference === opt.value}
-                      onPress={() => setDietaryPreference(opt.value)}
-                    />
-                  ))}
-                </View>
-              </CollapsibleSection>
+                options={DIETARY_PREFERENCES}
+                value={dietaryPreference}
+                onChange={setDietaryPreference}
+              />
 
               <View style={styles.labelSpaced}>
                 <CollapsibleSection
@@ -666,11 +633,13 @@ export default function ProfileScreen() {
 
             <View {...tourTarget("profile.body")}>
               <Text style={styles.sectionLabel}>Body metrics</Text>
-              <Text style={styles.label}>Body weight</Text>
-              <BodyWeightCard />
-
-              <Text style={[styles.label, styles.labelSpaced]}>Body fat %</Text>
-              <BodyFatCard />
+              <Card style={styles.detailsCard}>
+                <Text style={styles.label}>Body weight</Text>
+                <BodyWeightCard bare />
+                <View style={styles.closingDivider} />
+                <Text style={styles.label}>Body fat %</Text>
+                <BodyFatCard bare />
+              </Card>
             </View>
 
             <View {...tourTarget("profile.timeline")}>
@@ -814,8 +783,6 @@ const useStyles = makeLegacyStyles((Color) =>
     // Same light-blue "secondary selection" language as the secondary
     // muscle-group picker in workout-generator.tsx — reused here so Secondary
     // goal reads as a distinct, lower-emphasis choice from Primary's gold.
-    chipActiveSecondary: { borderColor: Color.accentData, backgroundColor: "rgba(85,196,254,0.12)" },
-    chipTextActiveSecondary: { color: Color.accentData },
     multiline: { height: 90, paddingTop: 12, textAlignVertical: "top" },
     error: { color: Color.danger, fontSize: 13, marginTop: Spacing.sm },
     saved: { color: Color.success, fontSize: 13, marginTop: Spacing.sm },
@@ -852,8 +819,6 @@ const useStyles = makeLegacyStyles((Color) =>
     phasePreviewLabel: { fontSize: 14, fontWeight: "600", color: Color.textPrimary, marginBottom: Spacing.sm },
     dietaryCard: { padding: Spacing.md },
     dietaryHint: { fontSize: 14, color: Color.textMuted, marginBottom: Spacing.md },
-    collapsibleHeader: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
-    collapsibleSummary: { fontSize: 14, color: Color.textMuted, marginTop: 2 },
     detailsCard: { padding: Spacing.md },
     summaryRow: {
       flexDirection: "row",

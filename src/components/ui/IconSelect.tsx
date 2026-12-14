@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Radius, Spacing } from "@/constants/theme";
@@ -8,7 +8,7 @@ import { makeLegacyStyles, useLegacyColors } from "@/lib/theme";
 export interface IconSelectOption<T extends string> {
   value: T;
   label: string;
-  icon: string;
+  icon?: ReactNode;
   sublabel?: string;
 }
 
@@ -33,7 +33,7 @@ export function IconSelect<T extends string>({
     <View>
       <Pressable onPress={() => setOpen((o) => !o)} style={styles.button}>
         <View style={styles.buttonContent}>
-          <Text style={styles.icon}>{selected?.icon}</Text>
+          {selected?.icon}
           <Text style={styles.label} numberOfLines={1}>
             {selected?.label}
           </Text>
@@ -52,7 +52,7 @@ export function IconSelect<T extends string>({
               }}
               style={[styles.option, opt.value === value && styles.optionActive]}
             >
-              <Text style={styles.icon}>{opt.icon}</Text>
+              {opt.icon}
               <View style={{ flex: 1 }}>
                 <Text style={[styles.optionLabel, opt.value === value && styles.optionLabelActive]}>{opt.label}</Text>
                 {opt.sublabel ? <Text style={styles.optionSublabel}>{opt.sublabel}</Text> : null}
@@ -69,7 +69,7 @@ export function IconSelect<T extends string>({
 const useStyles = makeLegacyStyles((Color) =>
   StyleSheet.create({
     button: {
-      height: 44,
+      minHeight: 52,
       borderRadius: Radius.md,
       borderWidth: 1,
       borderColor: "transparent",
@@ -79,8 +79,7 @@ const useStyles = makeLegacyStyles((Color) =>
       alignItems: "center",
       justifyContent: "space-between",
     },
-    buttonContent: { flexDirection: "row", alignItems: "center", gap: Spacing.xs, flex: 1 },
-    icon: { fontSize: 16 },
+    buttonContent: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, flex: 1 },
     label: { fontSize: 14, color: Color.textPrimary, flexShrink: 1 },
     list: {
       marginTop: 4,
@@ -92,8 +91,8 @@ const useStyles = makeLegacyStyles((Color) =>
     },
     option: {
       flexDirection: "row",
-      alignItems: "flex-start",
-      gap: Spacing.xs,
+      alignItems: "center",
+      gap: Spacing.sm,
       paddingHorizontal: Spacing.md,
       paddingVertical: Spacing.sm,
       borderBottomWidth: 1,

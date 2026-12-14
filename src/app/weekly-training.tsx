@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { KeyboardAwareScroll } from "@/components/ui/KeyboardAwareScroll";
 import { OptionPicker, type PickerOption } from "@/components/ui/OptionPicker";
+import { TrainingTemplates } from "@/components/ui/TrainingTemplates";
 import { Radius, Spacing } from "@/constants/theme";
 import { ApiError } from "@/lib/auth-context";
 import { tapFeedback } from "@/lib/haptics";
@@ -24,6 +25,7 @@ import {
   type TrainingActivityType,
   type TrainingDayOfWeek,
   type TrainingIntensity,
+  type TrainingTemplate,
   type TrainingTimeOfDay,
   type WeeklyTrainingSession,
 } from "@/lib/queries/weekly-training";
@@ -80,7 +82,7 @@ const TIME_OPTIONS: { value: TrainingTimeOfDay | null; label: string }[] = [
 ];
 
 const INTENSITY_OPTIONS: { value: TrainingIntensity | null; label: string }[] = [
-  { value: null, label: "—" },
+  { value: null, label: "Not sure" },
   { value: "light", label: "Light" },
   { value: "moderate", label: "Moderate" },
   { value: "heavy", label: "Heavy" },
@@ -94,7 +96,9 @@ const DURATION_OPTIONS: { value: number | null; label: string }[] = [
   { value: 30, label: "30m" },
   { value: 45, label: "45m" },
   { value: 60, label: "60m" },
+  { value: 75, label: "75m" },
   { value: 90, label: "90m" },
+  { value: 120, label: "2 hours" },
 ];
 
 // The length list has "no length" (null) and numbers, and the pop-up list works on text keys.
@@ -105,6 +109,15 @@ const DURATION_PICKER_OPTIONS: readonly PickerOption<string>[] = DURATION_OPTION
   value: durationKey(o.value),
   label: o.value === null ? "Not set" : o.label,
 }));
+
+// "4 sessions a week · about 4h 30m", counting a session with no length as an hour, as the calorie sums do.
+function weekSummary(sessions: WeeklyTrainingSession[]): string {
+  const training = sessions.filter((s) => s.activityType !== "rest");
+  if (training.length === 0) return "No training planned yet.";
+  const mins = training.reduce((total, s) => total + (s.estimatedDurationMins ?? 60), 0);
+  const time = [Math.floor(mins / 60) ? `${Math.floor(mins / 60)}h` : "", mins % 60 ? `${mins % 60}m` : ""].filter(Boolean).join(" ");
+  return `${training.length} session${training.length === 1 ? "" : "s"} planned · about ${time}`;
+}
 
 function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
   const styles = useStyles();
@@ -154,6 +167,17 @@ export default function WeeklyTrainingScreen() {
     setSessions((prev) => [...prev, newSession(day)]);
   }
 
+  // Sessions that came from a class booking or a programme belong to those, not to the member's own plan.
+  const isOwn = (s: WeeklyTrainingSession) => !s.sourceBookingId && !s.sourceProgramId;
+  const named = (s: WeeklyTrainingSession) => ({ ...s, label: s.label.trim() || (ACTIVITY_OPTIONS.find((o) => o.value === s.activityType)?.label ?? "Session") });
+
+  // Swaps the member's own sessions for the template's; booked and programme ones stay.
+  function applyTemplate(template: TrainingTemplate) {
+    tapFeedback();
+    setError(null);
+    setSessions((prev) => [...prev.filter((s) => !isOwn(s)), ...template.sessions.map((t) => ({ ...newSession(t.dayOfWeek), ...t }))]);
+  }
+
   async function handleSave() {
     setError(null);
     // A session with no title used to be silently dropped from the save
@@ -161,13 +185,8 @@ export default function WeeklyTrainingScreen() {
     // saw on screen, and nothing told them why it wasn't there when they
     // came back. Block the save instead and point at exactly which one needs
     // a title, jumping to its day if it's not the one currently shown.
-    const missingTitle = sessions.find((s) => !s.label.trim());
-    if (missingTitle) {
-      setError(`Give your ${DAY_LABEL[missingTitle.dayOfWeek]} session a title before saving.`);
-      if (view === "week") setSelectedDay(missingTitle.dayOfWeek);
-      return;
-    }
-    const payload = sessions.map((s) => ({ ...s, label: s.label.trim() }));
+    // A session without a name takes its type's name, so nothing is ever dropped or blocked for want of a title.
+    const payload = sessions.map(named);
     try {
       await updateSchedule.mutateAsync(payload);
       tapFeedback();
@@ -197,10 +216,7 @@ export default function WeeklyTrainingScreen() {
         <>
           <View style={styles.introBlock}>
             <Text style={styles.introText}>
-              Set your typical week — gym sessions, sport practice, anything else — so your nutrition coach and your
-              trainer can see your real training load, not just what&apos;s logged here. Mark a session &quot;This
-              week only&quot; for a one-off that shouldn&apos;t stick around — it clears itself once the week&apos;s
-              over.
+              Your typical week: gym, sport, runs, anything. Your calorie targets follow it, and your coach can see it. Choose &quot;This week only&quot; for a one-off.
             </Text>
           </View>
 
@@ -242,6 +258,7 @@ export default function WeeklyTrainingScreen() {
           ) : null}
 
           <KeyboardAwareScroll contentContainerStyle={styles.scroll}>
+            <Text style={styles.summary}>{weekSummary(sessions)}</Text>
             {(view === "week" ? [selectedDay] : DAY_ORDER).map((day) => {
               const daySessions = sessions.filter((s) => s.dayOfWeek === day);
               return (
@@ -286,6 +303,7 @@ export default function WeeklyTrainingScreen() {
                           value={s.activityType}
                           onChange={(activityType) => updateSession(s.id, { activityType })}
                         />
+                        <Text style={styles.fieldLabel}>Time of day</Text>
                         <View style={styles.chipRow}>
                           {TIME_OPTIONS.map((opt) => (
                             <Chip
@@ -296,6 +314,7 @@ export default function WeeklyTrainingScreen() {
                             />
                           ))}
                         </View>
+                        <Text style={styles.fieldLabel}>How hard</Text>
                         <View style={styles.chipRow}>
                           {INTENSITY_OPTIONS.map((opt) => (
                             <Chip
@@ -307,12 +326,15 @@ export default function WeeklyTrainingScreen() {
                           ))}
                         </View>
                         <OptionPicker<string>
-                          label="Length"
+                          label="How long"
                           title="How long?"
                           options={DURATION_PICKER_OPTIONS}
                           value={durationKey(s.estimatedDurationMins ?? null)}
                           onChange={(key) => updateSession(s.id, { estimatedDurationMins: DURATION_OPTIONS.find((o) => durationKey(o.value) === key)?.value ?? null })}
                         />
+                        {s.activityType !== "rest" && (s.intensity === null || s.estimatedDurationMins == null) ? (
+                          <Text style={styles.fieldHint}>For your calories, anything not set counts as moderate and 60 minutes.</Text>
+                        ) : null}
                         <View style={styles.recurringRow}>
                           <View style={styles.chipRow}>
                             <Chip label="Every week" active={s.recurring} onPress={() => updateSession(s.id, { recurring: true })} />
@@ -328,6 +350,8 @@ export default function WeeklyTrainingScreen() {
                 </View>
               );
             })}
+
+            <TrainingTemplates sessions={sessions.filter(isOwn).map(named)} onUse={applyTemplate} />
 
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
           </KeyboardAwareScroll>
@@ -400,6 +424,9 @@ const useStyles = makeLegacyStyles((Color) =>
     addChipText: { fontSize: 14, fontWeight: "600", color: Color.gold },
     dayEmptyText: { fontSize: 14, color: Color.textFaint, fontStyle: "italic" },
     sessionCard: { padding: Spacing.md, marginBottom: Spacing.sm, gap: Spacing.sm },
+    summary: { fontSize: 14, fontWeight: "600", color: Color.textPrimary, marginBottom: Spacing.md },
+    fieldLabel: { fontSize: 13, color: Color.textMuted, marginBottom: -2 },
+    fieldHint: { fontSize: 12, color: Color.textFaint, lineHeight: 16 },
     sessionTopRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
     labelInput: {
       flex: 1,

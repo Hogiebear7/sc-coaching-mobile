@@ -79,3 +79,36 @@ export function useUpdateWeeklyTraining() {
     },
   });
 }
+
+/** A saved training week: the plan only, with nothing tied to a date or booking. */
+export interface TrainingTemplate {
+  id: string;
+  name: string;
+  sessions: Pick<WeeklyTrainingSession, "dayOfWeek" | "label" | "activityType" | "timeOfDay" | "intensity" | "notes" | "estimatedDurationMins">[];
+}
+
+export function useTrainingTemplates() {
+  const enabled = useHasFeature("weeklyPlanner");
+  return useQuery({
+    enabled,
+    queryKey: ["training-templates"],
+    queryFn: () => apiFetch<{ success: true; data: TrainingTemplate[] }>("/api/mobile/weekly-training/templates").then((r) => r.data),
+  });
+}
+
+export function useSaveTrainingTemplate() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { name: string; sessions: WeeklyTrainingSession[] }) =>
+      apiFetch<{ success: true; data: TrainingTemplate }>("/api/mobile/weekly-training/templates", { method: "POST", body: input }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["training-templates"] }),
+  });
+}
+
+export function useDeleteTrainingTemplate() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => apiFetch<{ success: true }>("/api/mobile/weekly-training/templates/delete", { method: "POST", body: { id } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["training-templates"] }),
+  });
+}

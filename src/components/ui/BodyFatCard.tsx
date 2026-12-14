@@ -50,7 +50,8 @@ function changeSummary(logs: BodyFatLog[]): string | null {
   return `${delta > 0 ? "Up" : "Down"} ${Math.abs(delta)} pts since your first entry (${since}).`;
 }
 
-export function BodyFatCard({ compact = false }: { compact?: boolean }) {
+export function BodyFatCard({ compact = false, bare = false }: { compact?: boolean; /** Inside another box, so it draws no box of its own. */ bare?: boolean }) {
+  const Box = bare ? View : Card;
   const styles = useStyles();
   const Color = useLegacyColors();
   const { data: fatLogs } = useBodyFatLogs();
@@ -75,7 +76,7 @@ export function BodyFatCard({ compact = false }: { compact?: boolean }) {
   }
 
   return (
-    <Card style={styles.card}>
+    <Box style={bare ? undefined : styles.card}>
       <View style={styles.headerRow}>
         <View>
           <Text style={styles.value}>{latest ? `${latest.bodyFatPct}%` : "—"}</Text>
@@ -141,7 +142,7 @@ export function BodyFatCard({ compact = false }: { compact?: boolean }) {
           ) : null}
         </View>
       ) : null}
-    </Card>
+    </Box>
   );
 }
 

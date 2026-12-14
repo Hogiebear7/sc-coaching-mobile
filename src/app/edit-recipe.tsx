@@ -74,6 +74,35 @@ function EditForm({ recipe }: { recipe: Recipe }) {
   const macrosTyped = MACROS.some(({ key }) => macros[key] !== (recipe.nutrition?.[key]?.toString() ?? ""));
   const willEstimate = ingredientsChanged && !macrosTyped;
 
+  // The steps as they were before a rewrite, so it can be undone, and the macros estimate that came with it.
+  const [before, setBefore] = useState<{ steps: string[]; prep: string; cook: string } | null>(null);
+  const [rewritten, setRewritten] = useState<{ ingredients: string; nutrition: NonNullable<Recipe["nutrition"]> } | null>(null);
+
+  // New steps and times written for the ingredients as they are now. Nothing is saved until the member saves.
+  async function rewriteSteps() {
+    setError(null);
+    const lines = asLines(ingredients);
+    if (!title.trim() || lines.length === 0) return setError("Add a name and at least one ingredient first.");
+    try {
+      const made = await guide.mutateAsync({ title: title.trim(), description: notes.trim(), ingredients: lines, addition: null });
+      setBefore((b) => b ?? { steps, prep, cook });
+      setSteps(made.steps.slice(0, MAX_STEPS));
+      if (made.prepMinutes != null) setPrep(String(made.prepMinutes));
+      if (made.cookMinutes != null) setCook(String(made.cookMinutes));
+      setRewritten(made.nutrition ? { ingredients: lines.join("\n"), nutrition: made.nutrition } : null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't rewrite the steps. Try again.");
+    }
+  }
+
+  function undoRewrite() {
+    if (!before) return;
+    setSteps(before.steps);
+    setPrep(before.prep);
+    setCook(before.cook);
+    setBefore(null);
+  }
+
   /** Everything checked and read, with the macros re-estimated when needed. Null (with a message shown) when something is wrong. */
   async function prepare(needMacros: boolean) {
     setError(null);
@@ -91,7 +120,9 @@ function EditForm({ recipe }: { recipe: Recipe }) {
     if (filled > 0 && filled < MACROS.length) return stop("Fill in all four of calories, protein, carbs and fat, or leave them all empty.");
 
     let nutrition = filled ? { calories: values[0]!, proteinG: values[1]!, carbsG: values[2]!, fatG: values[3]! } : null;
-    if (willEstimate || (needMacros && !nutrition)) {
+    if ((willEstimate || (needMacros && !nutrition)) && rewritten?.ingredients === lines.join("\n")) {
+      nutrition = rewritten.nutrition; // already estimated with the rewrite, so no second AI request
+    } else if (willEstimate || (needMacros && !nutrition)) {
       try {
         const made = await guide.mutateAsync({ title: title.trim(), description: notes.trim(), ingredients: lines, addition: null });
         if (!made.nutrition) return stop("Couldn't estimate the macros. Type them in below instead.");
@@ -166,6 +197,14 @@ function EditForm({ recipe }: { recipe: Recipe }) {
         </View>
       ))}
       {steps.length < MAX_STEPS ? <Button title="Add a step" variant="secondary" onPress={() => setSteps((all) => [...all, ""])} /> : null}
+      <Button title="Rewrite steps with my ingredients" variant="secondary" onPress={rewriteSteps} loading={guide.isPending} disabled={update.isPending || log.isPending} />
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {before ? (
+        <>
+          <Text style={styles.hint}>New steps and times are in. Check them, then save. Nothing has been saved yet.</Text>
+          <Button title="Undo: bring my steps back" variant="secondary" onPress={undoRewrite} />
+        </>
+      ) : null}
 
       <SectionLabel>For one serving</SectionLabel>
       <View style={styles.grid}>

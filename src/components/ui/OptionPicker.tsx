@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Radius, Spacing } from "@/constants/theme";
 import { selectionFeedback, tapFeedback } from "@/lib/haptics";
-import { makeLegacyStyles, useLegacyColors } from "@/lib/theme";
+import { ColorLight } from "@/constants/theme";
+import { makeLegacyStyles, useAppTheme, useLegacyColors } from "@/lib/theme";
 import { BlurBackdrop } from "@/components/ui/BlurBackdrop";
 
 const ROW_H = 52;
@@ -50,6 +51,9 @@ export function OptionPicker<T extends string>({
   const styles = useStyles();
   const Color = useLegacyColors();
   const insets = useSafeAreaInsets();
+  const light = useAppTheme().scheme === "light";
+  // A gym with its own colour sees that instead of the S&C gold.
+  const gymColour = Color.brand !== ColorLight.brand ? Color.brand : null;
   const [open, setOpen] = useState(false);
   const [scrollY, setScrollY] = useState(0);
   // A light tick each time a row passes the middle of the wheel, the same feel as the time wheels.
@@ -125,16 +129,17 @@ export function OptionPicker<T extends string>({
                       style={({ pressed }) => [
                         styles.row,
                         { transform: [{ translateX: shift }], opacity: 1 - Math.abs(t) * 0.3 },
-                        active && styles.rowActive,
+                        light && { backgroundColor: gymColour ?? "#D4B26A" },
+                        active && (light ? styles.rowActiveLight : styles.rowActive),
                         pressed && styles.pressed,
                       ]}
                     >
                       {o.color ? <View style={[styles.dot, { backgroundColor: o.color }]} /> : null}
                       <View style={styles.rowText}>
-                        <Text style={[styles.rowLabel, active && styles.rowLabelActive]} numberOfLines={1}>{o.label}</Text>
-                        {o.hint ? <Text style={styles.rowHint} numberOfLines={1}>{o.hint}</Text> : null}
+                        <Text style={[styles.rowLabel, light && !gymColour && styles.rowLabelOnGold, active && (light ? styles.rowLabelActiveLight : styles.rowLabelActive)]} numberOfLines={1}>{o.label}</Text>
+                        {o.hint ? <Text style={[styles.rowHint, light && (active || gymColour ? styles.rowHintLightOnDark : styles.rowHintOnGold)]} numberOfLines={1}>{o.hint}</Text> : null}
                       </View>
-                      {active ? <Ionicons name="checkmark" size={22} color="#0A1526" /> : null}
+                      {active ? <Ionicons name="checkmark" size={22} color={light ? "#D4B26A" : "#0A1526"} /> : null}
                     </Pressable>
                   );
                 })}
@@ -183,6 +188,11 @@ const useStyles = makeLegacyStyles((Color) =>
       marginBottom: ROW_GAP,
     },
     rowActive: { backgroundColor: "#F2F4F8" },
+    rowActiveLight: { backgroundColor: "#0A1526" },
+    rowLabelOnGold: { color: "#0A1526" },
+    rowLabelActiveLight: { color: "#FFFFFF", fontWeight: "800" },
+    rowHintOnGold: { color: "rgba(10,21,38,0.75)" },
+    rowHintLightOnDark: { color: "rgba(255,255,255,0.8)" },
     rowText: { flex: 1, gap: 2 },
     rowLabel: { fontSize: 18, fontWeight: "600", color: "#FFFFFF" },
     rowLabelActive: { color: "#0A1526", fontWeight: "800" },

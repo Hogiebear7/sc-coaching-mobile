@@ -65,7 +65,7 @@ export function SaveSessionTemplate({ session }: { session: WeeklyTrainingSessio
       style={styles.link}
       accessibilityRole="button"
     >
-      <Ionicons name={done ? "checkmark" : "bookmark-outline"} size={16} color={Color.gold} />
+      <Ionicons name={done ? "checkmark" : "bookmark-outline"} size={16} color={Color.brand} />
       <Text style={styles.linkText}>{done ? "Saved as a template" : "Save session as template"}</Text>
     </Pressable>
   );
@@ -125,7 +125,7 @@ export function ManageTemplates() {
 const useStyles = makeLegacyStyles((Color) =>
   StyleSheet.create({
     link: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44 },
-    linkText: { fontSize: 14, fontWeight: "600", color: Color.gold },
+    linkText: { fontSize: 14, fontWeight: "600", color: Color.brand },
     card: { padding: Spacing.md, marginTop: Spacing.sm },
     title: { fontSize: 14, fontWeight: "700", color: Color.textPrimary },
     row: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },

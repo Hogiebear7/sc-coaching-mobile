@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { KeyboardAwareScroll } from "@/components/ui/KeyboardAwareScroll";
 import { OptionPicker, type PickerOption } from "@/components/ui/OptionPicker";
+import { SessionPlanExtras, SessionTick } from "@/components/ui/SessionExtras";
 import { ManageTemplates, SaveSessionTemplate, UseSessionTemplate } from "@/components/ui/TrainingTemplates";
 import { Radius, Spacing } from "@/constants/theme";
 import { ApiError } from "@/lib/auth-context";
@@ -31,6 +32,10 @@ import {
 } from "@/lib/queries/weekly-training";
 import { makeLegacyStyles, useLegacyColors } from "@/lib/theme";
 import { useHasFeature } from "@/lib/queries/profile";
+import { useNutrition } from "@/lib/queries/nutrition";
+import { useWorkouts } from "@/lib/queries/workouts";
+import { syncTrainingReminders } from "@/lib/training-reminders";
+import { sessionKcal } from "@/lib/training-week";
 import { LockedScreen } from "@/components/ui/LockedScreen";
 
 let keySeq = 0;
@@ -69,6 +74,7 @@ const DAY_ABBR: Record<TrainingDayOfWeek, string> = {
 const ACTIVITY_OPTIONS: { value: TrainingActivityType; label: string }[] = [
   { value: "gym", label: "Gym" },
   { value: "sport", label: "Sport" },
+  { value: "match", label: "Match" },
   { value: "cardio", label: "Cardio" },
   { value: "rest", label: "Rest" },
   { value: "other", label: "Other" },
@@ -111,12 +117,13 @@ const DURATION_PICKER_OPTIONS: readonly PickerOption<string>[] = DURATION_OPTION
 }));
 
 // "4 sessions a week · about 4h 30m", counting a session with no length as an hour, as the calorie sums do.
-function weekSummary(sessions: WeeklyTrainingSession[]): string {
+function weekSummary(sessions: WeeklyTrainingSession[], weightKg: number | null | undefined): string {
   const training = sessions.filter((s) => s.activityType !== "rest");
   if (training.length === 0) return "No training planned yet.";
   const mins = training.reduce((total, s) => total + (s.estimatedDurationMins ?? 60), 0);
   const time = [Math.floor(mins / 60) ? `${Math.floor(mins / 60)}h` : "", mins % 60 ? `${mins % 60}m` : ""].filter(Boolean).join(" ");
-  return `${training.length} session${training.length === 1 ? "" : "s"} planned · about ${time}`;
+  const kcal = training.reduce((total, s) => total + sessionKcal(s, weightKg), 0);
+  return `${training.length} session${training.length === 1 ? "" : "s"} planned · about ${time}${kcal ? ` · ${kcal} kcal` : ""}`;
 }
 
 function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
@@ -145,7 +152,17 @@ export default function WeeklyTrainingScreen() {
   const [hydrated, setHydrated] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<"list" | "week">("week");
-  const [selectedDay, setSelectedDay] = useState<TrainingDayOfWeek>(1);
+  // Opens on today, which is the day most likely to be wanted.
+  const [selectedDay, setSelectedDay] = useState<TrainingDayOfWeek>(() => new Date().getDay() as TrainingDayOfWeek);
+  const weightKg = useNutrition().data?.bodyWeightKg;
+  const { data: workouts } = useWorkouts();
+  const loggedDates = new Set((workouts?.sessions ?? []).map((w) => w.date.slice(0, 10)));
+  const savedIds = new Set((data?.sessions ?? []).map((s) => s.id));
+
+  // Keeps this phone's reminders in step with the saved plan.
+  useEffect(() => {
+    if (data) void syncTrainingReminders(data.sessions);
+  }, [data]);
 
   useEffect(() => {
     if (hydrated || isLoading) return;
@@ -187,6 +204,8 @@ export default function WeeklyTrainingScreen() {
     const payload = sessions.map(named);
     try {
       await updateSchedule.mutateAsync(payload);
+      // Now, not on the next visit: the screen closes straight after saving.
+      await syncTrainingReminders(payload);
       tapFeedback();
       router.back();
     } catch (e) {
@@ -256,7 +275,7 @@ export default function WeeklyTrainingScreen() {
           ) : null}
 
           <KeyboardAwareScroll contentContainerStyle={styles.scroll}>
-            <Text style={styles.summary}>{weekSummary(sessions)}</Text>
+            <Text style={styles.summary}>{weekSummary(sessions, weightKg)}</Text>
             {(view === "week" ? [selectedDay] : DAY_ORDER).map((day) => {
               const daySessions = sessions.filter((s) => s.dayOfWeek === day);
               return (
@@ -264,7 +283,7 @@ export default function WeeklyTrainingScreen() {
                   <View style={styles.dayHeaderRow}>
                     <Text style={styles.dayLabel}>{DAY_LABEL[day]}</Text>
                     <Pressable onPress={() => addSession(day)} style={styles.addChip}>
-                      <Ionicons name="add" size={14} color={Color.gold} />
+                      <Ionicons name="add" size={14} color={Color.brand} />
                       <Text style={styles.addChipText}>Add session</Text>
                     </Pressable>
                   </View>
@@ -296,12 +315,17 @@ export default function WeeklyTrainingScreen() {
                           <Text style={styles.syncedBadge}>Synced from your programme</Text>
                         ) : null}
 
+                        {savedIds.has(s.id) ? <SessionTick session={s} loggedDates={loggedDates} onMarked={(mark) => updateSession(s.id, { mark })} /> : null}
+
                         <OptionPicker<TrainingActivityType>
                           label="Type of session"
                           title="Type of session"
                           options={ACTIVITY_OPTIONS}
                           value={s.activityType}
-                          onChange={(activityType) => updateSession(s.id, { activityType })}
+                          onChange={(activityType) =>
+                            // A match is usually hard and about 90 minutes; anything already chosen is left alone.
+                            updateSession(s.id, activityType === "match" ? { activityType, intensity: s.intensity ?? "heavy", estimatedDurationMins: s.estimatedDurationMins ?? 90 } : { activityType })
+                          }
                         />
                         <Text style={styles.fieldLabel}>Time of day</Text>
                         <View style={styles.chipRow}>
@@ -335,6 +359,7 @@ export default function WeeklyTrainingScreen() {
                         {s.activityType !== "rest" && (s.intensity === null || s.estimatedDurationMins == null) ? (
                           <Text style={styles.fieldHint}>For your calories, anything not set counts as moderate and 60 minutes.</Text>
                         ) : null}
+                        <SessionPlanExtras session={s} weightKg={weightKg} onChange={(patch) => updateSession(s.id, patch)} />
                         <SaveSessionTemplate session={named(s)} />
                         <View style={styles.recurringRow}>
                           <View style={styles.chipRow}>
@@ -403,29 +428,29 @@ const useStyles = makeLegacyStyles((Color) =>
       borderWidth: 2,
       borderColor: "transparent",
     },
-    weekCellSelected: { borderColor: Color.gold },
+    weekCellSelected: { borderColor: Color.brand, backgroundColor: Color.brandWeak },
     weekCellDay: { fontSize: 13, fontWeight: "700", color: Color.textMuted },
-    weekCellDaySelected: { color: Color.gold },
+    weekCellDaySelected: { color: Color.brand },
     weekCellBadge: {
       minWidth: 16,
       height: 16,
       borderRadius: Radius.pill,
-      backgroundColor: Color.gold,
+      backgroundColor: Color.brand,
       alignItems: "center",
       justifyContent: "center",
       paddingHorizontal: 3,
     },
-    weekCellBadgeText: { fontSize: 12, fontWeight: "700", color: Color.goldForeground },
+    weekCellBadgeText: { fontSize: 12, fontWeight: "700", color: "#0a1526" },
     weekCellBadgeEmpty: { width: 16, height: 16 },
     scroll: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.xxl },
     daySection: { marginBottom: Spacing.lg },
     dayHeaderRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: Spacing.sm },
     dayLabel: { fontSize: 13, fontWeight: "700", color: Color.textPrimary },
     addChip: { flexDirection: "row", alignItems: "center", gap: 2 },
-    addChipText: { fontSize: 14, fontWeight: "600", color: Color.gold },
+    addChipText: { fontSize: 14, fontWeight: "600", color: Color.brand },
     dayEmptyText: { fontSize: 14, color: Color.textFaint, fontStyle: "italic" },
     sessionCard: { padding: Spacing.md, marginBottom: Spacing.sm, gap: Spacing.sm },
-    summary: { fontSize: 14, fontWeight: "600", color: Color.textPrimary, marginBottom: Spacing.md },
+    summary: { fontSize: 14, fontWeight: "600", color: Color.textPrimary, marginBottom: Spacing.md, backgroundColor: Color.brandWeak, borderRadius: Radius.md, borderLeftWidth: 3, borderLeftColor: Color.brand, padding: Spacing.md },
     fieldLabel: { fontSize: 13, color: Color.textMuted, marginBottom: -2 },
     fieldHint: { fontSize: 12, color: Color.textFaint, lineHeight: 16 },
     sessionTopRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
@@ -443,9 +468,9 @@ const useStyles = makeLegacyStyles((Color) =>
     removeButton: { padding: 4 },
     chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
     chip: { borderRadius: Radius.pill, paddingHorizontal: Spacing.sm, paddingVertical: 5, backgroundColor: Color.surface2, minHeight: 40, justifyContent: "center" },
-    chipActive: { borderColor: Color.gold, backgroundColor: Color.gold },
+    chipActive: { backgroundColor: Color.brand },
     chipText: { fontSize: 13, fontWeight: "500", color: Color.textMuted },
-    chipTextActive: { color: Color.goldForeground },
+    chipTextActive: { color: "#0a1526", fontWeight: "700" },
     recurringRow: { borderTopWidth: 1, borderTopColor: Color.borderSubtle, paddingTop: Spacing.sm, marginTop: 2 },
     oneOffHint: { fontSize: 13, color: Color.textFaint, marginTop: 6, fontStyle: "italic" },
     syncedBadge: { fontSize: 13, color: Color.gold, marginBottom: 4 },

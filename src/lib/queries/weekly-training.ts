@@ -5,7 +5,7 @@ import { useHasFeature } from "@/lib/queries/profile";
 
 // Mirrors the types in the main repo's lib/profile-schema.ts.
 export type TrainingDayOfWeek = 0 | 1 | 2 | 3 | 4 | 5 | 6; // matches Date#getDay(), 0 = Sunday
-export type TrainingActivityType = "gym" | "sport" | "cardio" | "rest" | "other";
+export type TrainingActivityType = "gym" | "sport" | "match" | "cardio" | "rest" | "other";
 export type TrainingTimeOfDay = "morning" | "afternoon" | "evening";
 export type TrainingIntensity = "light" | "moderate" | "heavy";
 
@@ -33,6 +33,12 @@ export interface WeeklyTrainingSession {
   /** Set only on a session auto-created from a saved AI training programme —
       server-owned and read-only here, same as sourceBookingId. */
   sourceProgramId: string | null;
+  /** "HH:MM" start, if set. */
+  startTime?: string | null;
+  /** Remind an hour before (scheduled on this phone). */
+  remind?: boolean;
+  /** This week's done or skipped tick. */
+  mark?: { weekOf: string; status: "done" | "skipped" } | null;
 }
 
 export interface WeeklyTrainingScheduleData {
@@ -84,7 +90,7 @@ export function useUpdateWeeklyTraining() {
 export interface TrainingTemplate {
   id: string;
   name: string;
-  sessions: Pick<WeeklyTrainingSession, "dayOfWeek" | "label" | "activityType" | "timeOfDay" | "intensity" | "notes" | "estimatedDurationMins">[];
+  sessions: Pick<WeeklyTrainingSession, "dayOfWeek" | "label" | "activityType" | "timeOfDay" | "intensity" | "notes" | "estimatedDurationMins" | "startTime" | "remind">[];
 }
 
 export function useTrainingTemplates() {
@@ -110,5 +116,14 @@ export function useDeleteTrainingTemplate() {
   return useMutation({
     mutationFn: (id: string) => apiFetch<{ success: true }>("/api/mobile/weekly-training/templates/delete", { method: "POST", body: { id } }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["training-templates"] }),
+  });
+}
+
+export function useMarkSession() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { sessionId: string; status: "done" | "skipped" | null }) =>
+      apiFetch<{ success: true; data: { sessionId: string; mark: WeeklyTrainingSession["mark"] } }>("/api/mobile/weekly-training/mark", { method: "POST", body: input }).then((r) => r.data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["weekly-training"] }),
   });
 }

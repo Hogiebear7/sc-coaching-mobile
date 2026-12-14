@@ -8,6 +8,9 @@ import { Button } from "@/components/ui/Button";
 import { KeyboardAwareScroll } from "@/components/ui/KeyboardAwareScroll";
 import { Card } from "@/components/ui/Card";
 import { IconSelect } from "@/components/ui/IconSelect";
+import { SportIcon } from "@/components/ui/SportIcon";
+import { LogDrink } from "@/components/nutrition/LogDrink";
+import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { Segmented } from "@/components/ui/Segmented";
 import { LiveColor as Color, Radius, Spacing } from "@/constants/theme";
 import type { DrinkSettings } from "@/lib/drink-settings";
@@ -17,7 +20,6 @@ import {
   buildDrinkPlan,
   drinkDurationInfo,
   drinkWorkload,
-  ROLE_ARCHETYPE_ICON,
   RUN_EFFORTS,
   sodiumTargetPerLitre,
   SPORT_DATA,
@@ -29,6 +31,7 @@ import {
 import { makeLegacyStyles, useLegacyColors } from "@/lib/theme";
 
 const BOTTLE_OPTIONS = [500, 750, 1000] as const;
+const bottleLabel = (ml: number) => (ml >= 1000 ? `${ml / 1000} L` : `${ml} ml`);
 const RUN_PRESETS = [
   { label: "3k", km: 3 },
   { label: "5k", km: 5 },
@@ -261,7 +264,7 @@ export default function DrinkCalculatorScreen() {
           <IconSelect
             value={sport}
             onChange={handleSportChange}
-            options={SPORT_OPTIONS.map((key) => ({ value: key, label: SPORT_DATA[key].label, icon: SPORT_DATA[key].icon }))}
+            options={SPORT_OPTIONS.map((key) => ({ value: key, label: SPORT_DATA[key].label, icon: <SportIcon sport={key} /> }))}
           />
 
           {sportCfg.runMode ? (
@@ -301,7 +304,6 @@ export default function DrinkCalculatorScreen() {
                 options={Object.entries(sportCfg.roles).map(([key, r]) => ({
                   value: key,
                   label: r.label,
-                  icon: ROLE_ARCHETYPE_ICON[r.archetype],
                   sublabel: r.dist,
                 }))}
               />
@@ -309,61 +311,36 @@ export default function DrinkCalculatorScreen() {
           )}
           <Text style={styles.hintText}>{workload.desc}</Text>
 
-          <View style={styles.gridRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.fieldLabel}>Bottle</Text>
-              <Segmented options={BOTTLE_OPTIONS} value={bottleMl} onChange={setBottleMl} format={(v) => `${v} ml`} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.fieldLabel}>{sportCfg.runMode ? "Run duration" : "Session length"}</Text>
-              {sportCfg.runMode ? (
-                <View style={styles.durationBox}>
-                  <Text style={styles.durationValue}>≈ {durationInfo.mins} min</Text>
-                  <Text style={styles.durationSub}>from distance & effort</Text>
-                </View>
-              ) : (
-                <Segmented
-                  options={sportCfg.durations.map((_, i) => i)}
-                  value={durationIdx}
-                  onChange={setDurationIdx}
-                  format={(i) => sportCfg.durations[i].short}
-                />
-              )}
-            </View>
-          </View>
+          <Text style={styles.fieldLabel}>Bottle</Text>
+          <Segmented options={BOTTLE_OPTIONS} value={bottleMl} onChange={setBottleMl} format={bottleLabel} />
 
-          <View style={styles.gridRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.fieldLabel}>Sweat rate</Text>
-              <Segmented options={SWEAT_OPTIONS} value={sweat} onChange={setSweat} format={(v) => SWEAT_LABEL[v]} />
-              <Text style={styles.hintTextSmall}>{SWEAT_HINT[sweat]}</Text>
+          <Text style={styles.fieldLabel}>{sportCfg.runMode ? "Run duration" : "Session length"}</Text>
+          {sportCfg.runMode ? (
+            <View style={styles.durationBox}>
+              <Text style={styles.durationValue}>≈ {durationInfo.mins} min</Text>
+              <Text style={styles.durationSub}>from distance & effort</Text>
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.fieldLabel}>Conditions</Text>
-              <Segmented options={TEMP_OPTIONS} value={temp} onChange={setTemp} format={(v) => TEMP_LABEL[v]} />
-              <Text style={styles.hintTextSmall}>{TEMP_HINT[temp]}</Text>
-            </View>
-          </View>
+          ) : (
+            <Segmented
+              options={sportCfg.durations.map((_, i) => i)}
+              value={durationIdx}
+              onChange={setDurationIdx}
+              format={(i) => sportCfg.durations[i].short}
+            />
+          )}
 
-          <Card style={styles.infoCard}>
-            <Text style={styles.infoText}>
-              <Text style={{ fontWeight: "700", color: Color.textPrimary }}>Why these settings matter: </Text>
-              saltier sweat means more sodium lost per litre — light sweaters do well near 300–500 mg/L, salty
-              sweaters near 600–900 mg/L. Heat and longer sessions raise both fluid and sodium loss, so the same
-              athlete needs a stronger mix on a hot day. These settings move the{" "}
-              <Text style={{ fontWeight: "600", color: Color.textPrimary }}>salt</Text> line only; carbs are set by
-              your body weight.
-            </Text>
-            <Text style={styles.infoTextGold}>
-              Current target: ~{sodiumTargetPerLitre(sweat, temp)} mg sodium per litre
-              {temp === "hot"
-                ? " — in the heat, add extra plain water alongside this bottle rather than making the mix stronger."
-                : "."}
-            </Text>
-          </Card>
+          <Text style={styles.fieldLabel}>Sweat rate</Text>
+          <Segmented options={SWEAT_OPTIONS} value={sweat} onChange={setSweat} format={(v) => SWEAT_LABEL[v]} />
+          <Text style={styles.hintTextSmall}>{SWEAT_HINT[sweat]}</Text>
+
+          <Text style={styles.fieldLabel}>Conditions</Text>
+          <Segmented options={TEMP_OPTIONS} value={temp} onChange={setTemp} format={(v) => TEMP_LABEL[v]} />
+          <Text style={styles.hintTextSmall}>{TEMP_HINT[temp]}</Text>
+
+          <Text style={styles.sectionLabel}>Your mix</Text>
 
           <Text style={styles.mixedForText}>
-            Mixed for {weight} kg{data.bodyWeightKg === null ? " (default)" : ""} · {bottleMl} ml bottle
+            Mixed for {weight} kg{data.bodyWeightKg === null ? " (default)" : ""} · {bottleLabel(bottleMl)} bottle
           </Text>
 
           <Card style={styles.ingredientsCard}>
@@ -374,7 +351,7 @@ export default function DrinkCalculatorScreen() {
               { name: "Beetroot powder", amount: `${drink.beetrootG} g` },
               { name: "Orange concentrate", amount: `${drink.orangeMl} ml` },
               { name: "Salt", amount: `${drink.saltG.toFixed(2)} g` },
-              { name: "Water", amount: `top up to ${bottleMl} ml` },
+              { name: "Water", amount: `top up to ${bottleLabel(bottleMl)}` },
             ].map((row, i) => (
               <View key={row.name} style={[styles.ingredientRow, i > 0 && styles.ingredientRowDivider]}>
                 <Text style={styles.ingredientName}>{row.name}</Text>
@@ -404,6 +381,26 @@ export default function DrinkCalculatorScreen() {
             </Text>
           </View>
           <Text style={styles.sodiumExplainerText}>{sodiumExplainer(drink.sodiumBadge)}</Text>
+
+          <LogDrink sportLabel={sportCfg.label} bottleMl={bottleMl} calories={drink.calories} carbsG={drink.carbsG} />
+
+          <CollapsibleSection title="Why these settings matter" summary={`About ${sodiumTargetPerLitre(sweat, temp)} mg sodium per litre`}>
+          <Card style={styles.infoCard}>
+            <Text style={styles.infoText}>
+              Saltier sweat means more sodium lost per litre — light sweaters do well near 300–500 mg/L, salty
+              sweaters near 600–900 mg/L. Heat and longer sessions raise both fluid and sodium loss, so the same
+              athlete needs a stronger mix on a hot day. These settings move the{" "}
+              <Text style={{ fontWeight: "600", color: Color.textPrimary }}>salt</Text> line only; carbs are set by
+              your body weight.
+            </Text>
+            <Text style={styles.infoTextGold}>
+              Current target: ~{sodiumTargetPerLitre(sweat, temp)} mg sodium per litre
+              {temp === "hot"
+                ? " — in the heat, add extra plain water alongside this bottle rather than making the mix stronger."
+                : "."}
+            </Text>
+          </Card>
+          </CollapsibleSection>
 
           <Text style={[styles.sectionLabel, { marginTop: Spacing.lg }]}>Drinking plan</Text>
           <Text style={styles.hintText}>
@@ -493,7 +490,7 @@ const useStyles = makeLegacyStyles((Color) =>
     errorText: { color: Color.textMuted, fontSize: 14 },
     scroll: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.xxl },
     fieldLabel: { fontSize: 14, fontWeight: "600", color: Color.textMuted, marginBottom: 6, marginTop: Spacing.md },
-    sectionLabel: { fontSize: 19, fontWeight: "600", color: Color.textPrimary, marginBottom: Spacing.sm },
+    sectionLabel: { fontSize: 19, fontWeight: "600", color: Color.textPrimary, marginTop: Spacing.lg },
     gridRow: { flexDirection: "row", gap: Spacing.sm },
     textInput: {
       height: 44,

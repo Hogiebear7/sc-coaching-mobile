@@ -57,7 +57,8 @@ function changeSummary(logs: BodyWeightLog[]): string | null {
 // rather than duplicated, matching the web app's single body-weight tool.
 // `compact` skips the range chips/change-summary for the smaller Nutrition
 // placement, since that spot's job is quick logging, not trend review.
-export function BodyWeightCard({ compact = false }: { compact?: boolean }) {
+export function BodyWeightCard({ compact = false, bare = false }: { compact?: boolean; /** Inside another box, so it draws no box of its own. */ bare?: boolean }) {
+  const Box = bare ? View : Card;
   const styles = useStyles();
   const Color = useLegacyColors();
   const { data: weightLogs } = useBodyWeightLogs();
@@ -82,7 +83,7 @@ export function BodyWeightCard({ compact = false }: { compact?: boolean }) {
   }
 
   return (
-    <Card style={styles.card}>
+    <Box style={bare ? undefined : styles.card}>
       <View style={styles.headerRow}>
         <View>
           <Text style={styles.value}>{latest ? `${latest.weightKg} kg` : "—"}</Text>
@@ -136,7 +137,7 @@ export function BodyWeightCard({ compact = false }: { compact?: boolean }) {
           ) : null}
         </View>
       ) : null}
-    </Card>
+    </Box>
   );
 }
 

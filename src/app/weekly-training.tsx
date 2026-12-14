@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { KeyboardAwareScroll } from "@/components/ui/KeyboardAwareScroll";
 import { OptionPicker, type PickerOption } from "@/components/ui/OptionPicker";
+import { TrainingTemplates } from "@/components/ui/TrainingTemplates";
 import { Radius, Spacing } from "@/constants/theme";
 import { ApiError } from "@/lib/auth-context";
 import { tapFeedback } from "@/lib/haptics";
@@ -24,6 +25,7 @@ import {
   type TrainingActivityType,
   type TrainingDayOfWeek,
   type TrainingIntensity,
+  type TrainingTemplate,
   type TrainingTimeOfDay,
   type WeeklyTrainingSession,
 } from "@/lib/queries/weekly-training";
@@ -165,6 +167,17 @@ export default function WeeklyTrainingScreen() {
     setSessions((prev) => [...prev, newSession(day)]);
   }
 
+  // Sessions that came from a class booking or a programme belong to those, not to the member's own plan.
+  const isOwn = (s: WeeklyTrainingSession) => !s.sourceBookingId && !s.sourceProgramId;
+  const named = (s: WeeklyTrainingSession) => ({ ...s, label: s.label.trim() || (ACTIVITY_OPTIONS.find((o) => o.value === s.activityType)?.label ?? "Session") });
+
+  // Swaps the member's own sessions for the template's; booked and programme ones stay.
+  function applyTemplate(template: TrainingTemplate) {
+    tapFeedback();
+    setError(null);
+    setSessions((prev) => [...prev.filter((s) => !isOwn(s)), ...template.sessions.map((t) => ({ ...newSession(t.dayOfWeek), ...t }))]);
+  }
+
   async function handleSave() {
     setError(null);
     // A session with no title used to be silently dropped from the save
@@ -173,7 +186,7 @@ export default function WeeklyTrainingScreen() {
     // came back. Block the save instead and point at exactly which one needs
     // a title, jumping to its day if it's not the one currently shown.
     // A session without a name takes its type's name, so nothing is ever dropped or blocked for want of a title.
-    const payload = sessions.map((s) => ({ ...s, label: s.label.trim() || (ACTIVITY_OPTIONS.find((o) => o.value === s.activityType)?.label ?? "Session") }));
+    const payload = sessions.map(named);
     try {
       await updateSchedule.mutateAsync(payload);
       tapFeedback();
@@ -337,6 +350,8 @@ export default function WeeklyTrainingScreen() {
                 </View>
               );
             })}
+
+            <TrainingTemplates sessions={sessions.filter(isOwn).map(named)} onUse={applyTemplate} />
 
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
           </KeyboardAwareScroll>

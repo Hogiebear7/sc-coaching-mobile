@@ -35,6 +35,8 @@ export interface MealGuide {
   steps: string[];
   prepMinutes: number | null;
   cookMinutes: number | null;
+  /** Estimate for one serving. Absent from older servers. */
+  nutrition?: { calories: number; proteinG: number; carbsG: number; fatG: number } | null;
 }
 
 // The method for one chosen idea, asked for only when the member opens it.

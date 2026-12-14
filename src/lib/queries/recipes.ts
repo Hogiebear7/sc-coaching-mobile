@@ -54,11 +54,11 @@ export function useCreateRecipe() {
   });
 }
 
-// Adds the method and times to a recipe saved without them.
+// Changes a saved recipe: its method, times, nutrition, name, ingredients or notes.
 export function useUpdateRecipe() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: RecipeDetails & { id: string }) =>
+    mutationFn: (input: RecipeDetails & { id: string; title?: string; ingredients?: RecipeIngredient[]; notes?: string }) =>
       apiFetch<{ success: true }>("/api/mobile/nutrition/recipes/update", { method: "POST", body: input }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["recipes"] }),
   });

@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { DateField } from "@/components/ui/DateField";
 import { WorkoutBlock } from "@/components/workout/WorkoutBlock";
+import { WhyThisSession } from "@/components/workout/WhyThisSession";
+import { parseWhyNotes } from "@/lib/why-notes";
 import { groupExerciseRowsBySuperset, supersetColor } from "@/lib/superset-groups";
 import { ExerciseEditCard } from "@/components/workout/ExerciseEditCard";
 import { useLogStyles as useStyles } from "@/components/workout/log-styles";
@@ -615,6 +617,7 @@ export default function LogWorkoutScreen() {
     classSessionId,
     addExerciseName,
     generatedExercises: generatedExercisesParam,
+    whyNotes: whyNotesParam,
     prefillRunTitle,
     prefillRunDurationMins,
     prefillRunDistanceKm,
@@ -635,6 +638,8 @@ export default function LogWorkoutScreen() {
      *  fresh-seed source alongside programId/templateId below, not merged
      *  with addExerciseName's append-to-in-progress behavior. */
     generatedExercises?: string;
+    /** JSON-encoded list of reasons from the generator, shown as "Why this session". */
+    whyNotes?: string;
     /** From Import from Tracker (tracker-import.tsx) — a fresh-seed source
      *  like programId/templateId, adding one prefilled run row rather than
      *  exercise rows. */
@@ -642,6 +647,7 @@ export default function LogWorkoutScreen() {
     prefillRunDurationMins?: string;
     prefillRunDistanceKm?: string;
   }>();
+  const whyNotes = useMemo(() => parseWhyNotes(whyNotesParam), [whyNotesParam]);
   const { data } = useWorkouts();
   const { data: profile } = useProfile();
   const restTimer = useRestTimer();
@@ -1956,6 +1962,7 @@ export default function LogWorkoutScreen() {
       <KeyboardAwareScroll ref={scrollRef} contentContainerStyle={styles.scroll}>
           <View {...tourTarget("log-workout.top")} style={{ height: 0 }} />
           <View {...tourTarget("log-cards.top")} style={{ height: 0 }} />
+          <WhyThisSession notes={whyNotes} />
           <TextField label="Title" value={title} onChangeText={(v) => update({ title: v })} placeholder="e.g. Lower Body Strength" />
           <DateField
             label="Date"

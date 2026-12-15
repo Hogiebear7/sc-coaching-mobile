@@ -636,7 +636,7 @@ export default function WorkoutGeneratorScreen() {
       supersetGroup: e.supersetGroup,
       notes: e.cue,
     }));
-    router.push({ pathname: "/log-workout", params: { title: "Generated Workout", generatedExercises: JSON.stringify(exercises) } });
+    router.push({ pathname: "/log-workout", params: { title: "Generated Workout", generatedExercises: JSON.stringify(exercises), whyNotes: JSON.stringify(preview.notes) } });
   }
 
   function toggleInjury(area: InjuryArea) {

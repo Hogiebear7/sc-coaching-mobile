@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest";
+
+import { canSearch, journalLine, parseSummarySections, shortAuthors } from "../resources-format";
+
+describe("shortAuthors", () => {
+  it("keeps two or fewer", () => {
+    expect(shortAuthors("Smith A, Jones B")).toBe("Smith A, Jones B");
+    expect(shortAuthors("Smith A")).toBe("Smith A");
+  });
+  it("shortens a long list", () => {
+    expect(shortAuthors("Smith A, Jones B, Lee C, Kim D")).toBe("Smith A, Jones B et al.");
+  });
+  it("handles none", () => {
+    expect(shortAuthors("")).toBe("");
+  });
+});
+
+describe("journalLine", () => {
+  it("joins what exists", () => {
+    expect(journalLine({ journal: "Sports Med", year: "2022" })).toBe("Sports Med, 2022");
+    expect(journalLine({ journal: "", year: "2022" })).toBe("2022");
+    expect(journalLine({ journal: "", year: "" })).toBe("");
+  });
+});
+
+describe("parseSummarySections", () => {
+  it("splits on the known headings", () => {
+    const s = parseSummarySections("What they did\nThey tested it.\n\nWhat they found\nIt helped [1].\nA bit.\nLimits to keep in mind\nSmall group.");
+    expect(s.map((x) => x.heading)).toEqual(["What they did", "What they found", "Limits to keep in mind"]);
+    expect(s[1].lines).toEqual(["It helped [1].", "A bit."]);
+  });
+  it("accepts headings with a colon or markdown", () => {
+    const s = parseSummarySections("**What the research suggests:**\nMay help.\n## Possible benefits\nStrength.");
+    expect(s.map((x) => x.heading)).toEqual(["What the research suggests", "Possible benefits"]);
+  });
+  it("keeps an answer with no headings as one section", () => {
+    const s = parseSummarySections("That abstract is too short to summarise honestly.");
+    expect(s).toEqual([{ heading: null, lines: ["That abstract is too short to summarise honestly."] }]);
+  });
+});
+
+describe("canSearch", () => {
+  it("needs three letters", () => {
+    expect(canSearch("ab")).toBe(false);
+    expect(canSearch("  ab ")).toBe(false);
+    expect(canSearch("abc")).toBe(true);
+  });
+});

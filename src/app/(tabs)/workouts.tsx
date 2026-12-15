@@ -819,6 +819,7 @@ const MORE_ROWS: { href: string; icon: keyof typeof Ionicons.glyphMap; title: st
   { href: "/workout-library", icon: "albums-outline", title: "Workout library", sub: "Your saved, reusable workouts" },
   { href: "/workout-history", icon: "time-outline", title: "Workout history", sub: "Every session you've logged" },
   { href: "/set-levels", icon: "body-outline", title: "Set levels", sub: "Weekly sets by muscle group" },
+  { href: "/resources", icon: "flask-outline", title: "Resources", sub: "Search research papers, with plain-English summaries" },
   { href: "/targets", icon: "flag-outline", title: "Goals", sub: "Daily, weekly and monthly targets, with reminders" },
 ];
 

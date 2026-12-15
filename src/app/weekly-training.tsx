@@ -30,6 +30,7 @@ import {
   type TrainingTimeOfDay,
   type WeeklyTrainingSession,
 } from "@/lib/queries/weekly-training";
+import { isActiveRecovery } from "@/lib/day-kinds";
 import { makeLegacyStyles, useLegacyColors } from "@/lib/theme";
 import { useHasFeature } from "@/lib/queries/profile";
 import { useNutrition } from "@/lib/queries/nutrition";
@@ -71,11 +72,14 @@ const DAY_ABBR: Record<TrainingDayOfWeek, string> = {
   0: "Sun", 1: "Mon", 2: "Tue", 3: "Wed", 4: "Thu", 5: "Fri", 6: "Sat",
 };
 
-const ACTIVITY_OPTIONS: { value: TrainingActivityType; label: string }[] = [
+type ActivityChoice = TrainingActivityType | "recovery";
+
+const ACTIVITY_OPTIONS: { value: ActivityChoice; label: string }[] = [
   { value: "gym", label: "Gym" },
   { value: "sport", label: "Sport" },
   { value: "match", label: "Match" },
   { value: "cardio", label: "Cardio" },
+  { value: "recovery", label: "Active recovery" },
   { value: "rest", label: "Rest" },
   { value: "other", label: "Other" },
 ];
@@ -317,15 +321,22 @@ export default function WeeklyTrainingScreen() {
 
                         {savedIds.has(s.id) ? <SessionTick session={s} loggedDates={loggedDates} onMarked={(mark) => updateSession(s.id, { mark })} /> : null}
 
-                        <OptionPicker<TrainingActivityType>
+                        <OptionPicker<ActivityChoice>
                           label="Type of session"
                           title="Type of session"
                           options={ACTIVITY_OPTIONS}
-                          value={s.activityType}
-                          onChange={(activityType) =>
+                          value={isActiveRecovery(s) ? "recovery" : s.activityType}
+                          onChange={(choice) => {
+                            if (choice === "recovery") {
+                              // Saved as an "other" session called Active recovery: light, about 30 minutes unless already set.
+                              updateSession(s.id, { activityType: "other", intensity: "light", estimatedDurationMins: s.estimatedDurationMins ?? 30, label: s.label.trim() || "Active recovery" });
+                              return;
+                            }
+                            // Leaving Active recovery clears its name so it does not follow the session around.
+                            const clearName = isActiveRecovery(s) && s.label.trim().toLowerCase() === "active recovery" ? { label: "" } : {};
                             // A match is usually hard and about 90 minutes; anything already chosen is left alone.
-                            updateSession(s.id, activityType === "match" ? { activityType, intensity: s.intensity ?? "heavy", estimatedDurationMins: s.estimatedDurationMins ?? 90 } : { activityType })
-                          }
+                            updateSession(s.id, choice === "match" ? { ...clearName, activityType: choice, intensity: s.intensity ?? "heavy", estimatedDurationMins: s.estimatedDurationMins ?? 90 } : { ...clearName, activityType: choice });
+                          }}
                         />
                         <Text style={styles.fieldLabel}>Time of day</Text>
                         <View style={styles.chipRow}>

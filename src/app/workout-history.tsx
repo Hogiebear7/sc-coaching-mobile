@@ -171,7 +171,7 @@ export default function WorkoutHistoryScreen() {
           ) : (
             groups.map(([label, sessions]) => (
               <View key={label} style={styles.monthGroup}>
-                <Text style={styles.monthLabel}>{label}</Text>
+                <Text style={styles.monthHeading} accessibilityRole="header">{label}</Text>
                 {sessions.map((s, i) => (
                   <SessionCard
                     snow={i === 0}
@@ -220,6 +220,7 @@ const useStyles = makeLegacyStyles((Color) =>
     errorText: { color: Color.textMuted, fontSize: 14 },
     scroll: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.xxl },
     monthGroup: { marginBottom: Spacing.lg },
+    monthHeading: { fontSize: 24, fontWeight: "800", color: Color.textPrimary, marginTop: Spacing.sm, marginBottom: Spacing.md },
     monthLabel: { fontSize: 19, fontWeight: "600", color: Color.textPrimary, marginBottom: Spacing.sm },
     emptyCard: { alignItems: "center", padding: Spacing.xl, gap: Spacing.sm },
     emptyText: { fontSize: 14, color: Color.textMuted, textAlign: "center" },

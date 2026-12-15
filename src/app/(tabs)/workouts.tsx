@@ -7,7 +7,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { MetricTile, PillButton, RangePills, RoundIconButton, SectionTitle, TileGrid } from "@/components/app/primitives";
 import { Button } from "@/components/ui/Button";
-import { DateStrip } from "@/components/ui/DateStrip";
+import { TrainingCalendar } from "@/components/ui/TrainingCalendar";
+import { doneKindByDate, symbolForDate } from "@/lib/day-kinds";
+import { useWeeklyTraining } from "@/lib/queries/weekly-training";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ExerciseSwapSheet } from "@/components/ui/ExerciseSwapSheet";
 import { ProgramDayCard } from "@/components/ui/ProgramDayCard";
@@ -67,15 +69,6 @@ function hasMetricTrend(sessions: Parameters<typeof getExerciseMetricTrend>[0], 
 // arithmetic to match todayDateString()'s convention (used app-wide for the
 // log-workout date default) — anchoring both on the same "today" avoids the
 // strip and the log form disagreeing near a timezone boundary.
-function recentDates(days: number, anchor: string): string[] {
-  const out: string[] = [];
-  const [y, m, d] = anchor.split("-").map(Number);
-  for (let i = days - 1; i >= 0; i--) {
-    out.push(new Date(Date.UTC(y, m - 1, d - i)).toISOString().slice(0, 10));
-  }
-  return out;
-}
-
 function formatLongDate(dateISO: string): string {
   return new Date(`${dateISO}T00:00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
 }
@@ -175,11 +168,14 @@ export default function WorkoutsScreen() {
   );
 
   const today = todayDateString();
-  const dateWindow = useMemo(() => recentDates(21, today), [today]);
   const [selectedDate, setSelectedDate] = useState(today);
   const [showRationale, setShowRationale] = useState(false);
 
-  const markedDates = useMemo(() => new Set((data?.sessions ?? []).map((s) => s.date)), [data]);
+  const { data: weeklyPlan } = useWeeklyTraining();
+  const doneByDate = useMemo(() => doneKindByDate(data?.sessions ?? []), [data]);
+  const planSessions = weeklyPlan?.sessions;
+  const symbolFor = useCallback((date: string) => symbolForDate(date, today, doneByDate, planSessions ?? []), [today, doneByDate, planSessions]);
+  const [showMoreRecent, setShowMoreRecent] = useState(false);
   const sectionByExerciseId = useMemo(
     () => new Map((data?.exerciseLibrary ?? []).map((e) => [e.id, e.section])),
     [data]
@@ -379,7 +375,7 @@ export default function WorkoutsScreen() {
           ) : null}
 
           <View style={{ marginTop: 18 }}>
-            <DateStrip dates={dateWindow} selectedDate={selectedDate} today={today} markedDates={markedDates} onSelect={setSelectedDate} />
+            <TrainingCalendar selectedDate={selectedDate} today={today} symbolFor={symbolFor} onSelect={setSelectedDate} />
           </View>
         </View>
 
@@ -718,9 +714,8 @@ export default function WorkoutsScreen() {
                 />
               </SnowBox>
             ) : (
-              data.sessions
-                .slice(0, 5)
-                .map((s, i) => (
+              <>
+                {data.sessions.slice(0, showMoreRecent ? 5 : 1).map((s, i) => (
                   <SessionCard
                     snow={i === 0}
                     key={s.id}
@@ -728,7 +723,22 @@ export default function WorkoutsScreen() {
                     onPress={() => router.push({ pathname: "/session-detail", params: { id: s.id } })}
                     sectionByExerciseId={sectionByExerciseId}
                   />
-                ))
+                ))}
+                {data.sessions.length > 1 ? (
+                  <Pressable
+                    onPress={() => {
+                      tapFeedback();
+                      setShowMoreRecent((v) => !v);
+                    }}
+                    style={styles.showMore}
+                    accessibilityRole="button"
+                    accessibilityLabel={showMoreRecent ? "Show fewer recent sessions" : "Show more recent sessions"}
+                  >
+                    <Text style={styles.showMoreText}>{showMoreRecent ? "Show less" : "Show more"}</Text>
+                    <Ionicons name={showMoreRecent ? "chevron-up" : "chevron-down"} size={16} color={colors.text} />
+                  </Pressable>
+                ) : null}
+              </>
             )}
           </View>
 
@@ -773,6 +783,7 @@ export default function WorkoutsScreen() {
 
 const MORE_ROWS: { href: string; icon: keyof typeof Ionicons.glyphMap; title: string; sub: string }[] = [
   { href: "/workout-trends", icon: "trending-up-outline", title: "Training trends", sub: "Sets and volume over time" },
+  { href: "/weekly-training", icon: "calendar-outline", title: "Weekly training", sub: "Your typical week: gym, sport, anything else" },
   { href: "/workout-library", icon: "albums-outline", title: "Workout library", sub: "Your saved, reusable workouts" },
   { href: "/workout-history", icon: "time-outline", title: "Workout history", sub: "Every session you've logged" },
   { href: "/set-levels", icon: "body-outline", title: "Set levels", sub: "Weekly sets by muscle group" },
@@ -917,6 +928,8 @@ const useStyles = makeStyles((c) =>
 
     list: { backgroundColor: c.surface, borderRadius: AppRadius.card, overflow: "hidden" },
     row: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 62, paddingHorizontal: 16, paddingVertical: 10 },
+    showMore: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 44, marginTop: 4 },
+    showMoreText: { fontSize: 15, fontWeight: "600", color: c.text },
     rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.hairline },
     rowTitle: { fontSize: 16, color: c.text },
     rowSub: { fontSize: 14, color: c.textMuted, marginTop: 2 },

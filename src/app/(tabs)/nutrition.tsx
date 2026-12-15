@@ -971,7 +971,6 @@ const DISH_ROWS: { href: string; icon: keyof typeof Ionicons.glyphMap; title: st
 
 const TOOL_ROWS: { href: string; icon: keyof typeof Ionicons.glyphMap; title: string; sub: string }[] = [
   { href: "/drink-calculator", icon: "water-outline", title: "Sports drink calculator", sub: "Sport, sweat rate and conditions, tailored to you" },
-  { href: "/weekly-training", icon: "calendar-outline", title: "Weekly training", sub: "Your typical week: gym, sport, anything else" },
   { href: "/meal-suggest", icon: "camera-outline", title: "What can I make?", sub: "Photo or list your ingredients for meal ideas" },
   { href: "/shopping-list", icon: "cart-outline", title: "Shopping list", sub: "Your own list and the ones you share" },
   { href: "/shopping-list?view=recipes", icon: "bookmark-outline", title: "Saved recipes", sub: "Meal ideas you saved, with their ingredients" },

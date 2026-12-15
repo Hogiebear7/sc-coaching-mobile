@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   StyleSheet,
   Text,
@@ -30,7 +31,7 @@ import {
   type TrainingTimeOfDay,
   type WeeklyTrainingSession,
 } from "@/lib/queries/weekly-training";
-import { isActiveRecovery } from "@/lib/day-kinds";
+import { cardioNamed, isActiveRecovery } from "@/lib/day-kinds";
 import { makeLegacyStyles, useLegacyColors } from "@/lib/theme";
 import { useHasFeature } from "@/lib/queries/profile";
 import { useNutrition } from "@/lib/queries/nutrition";
@@ -72,12 +73,14 @@ const DAY_ABBR: Record<TrainingDayOfWeek, string> = {
   0: "Sun", 1: "Mon", 2: "Tue", 3: "Wed", 4: "Thu", 5: "Fri", 6: "Sat",
 };
 
-type ActivityChoice = TrainingActivityType | "recovery";
+type ActivityChoice = TrainingActivityType | "recovery" | "run" | "cycle";
 
 const ACTIVITY_OPTIONS: { value: ActivityChoice; label: string }[] = [
   { value: "gym", label: "Gym" },
-  { value: "sport", label: "Sport" },
+  { value: "sport", label: "Sport - training" },
   { value: "match", label: "Match" },
+  { value: "run", label: "Run" },
+  { value: "cycle", label: "Cycle" },
   { value: "cardio", label: "Cardio" },
   { value: "recovery", label: "Active recovery" },
   { value: "rest", label: "Rest" },
@@ -128,6 +131,15 @@ function weekSummary(sessions: WeeklyTrainingSession[], weightKg: number | null 
   const time = [Math.floor(mins / 60) ? `${Math.floor(mins / 60)}h` : "", mins % 60 ? `${mins % 60}m` : ""].filter(Boolean).join(" ");
   const kcal = training.reduce((total, s) => total + sessionKcal(s, weightKg), 0);
   return `${training.length} session${training.length === 1 ? "" : "s"} planned · about ${time}${kcal ? ` · ${kcal} kcal` : ""}`;
+}
+
+// What the tap on the calorie figure explains: the sum, with the person's own weight when it is known.
+function explainCalories(weightKg: number | null | undefined) {
+  const own = weightKg ? `For you, at ${Math.round(weightKg)} kg, a moderate hour comes to about ${sessionKcal({ activityType: "gym", intensity: "moderate", estimatedDurationMins: 60 }, weightKg)} kcal.` : "Add your weight in your profile and this uses your own figure.";
+  Alert.alert(
+    "How the calories are worked out",
+    `This is the extra energy your planned sessions use on top of what your body burns at rest, so it is based on you.\n\nExtra calories = effort level x your body weight (kg) x hours trained.\n\nEffort level: light 2.5, moderate 4, heavy 5.5. A heavier person uses more for the same session, and a harder session uses more than an easy one.\n\nIf a session has no effort or length set, it counts as moderate and 60 minutes. Rest days count as zero.\n\n${own}\n\nYour calorie targets add this to your daily maintenance figure on the days you train. It is an estimate, not an exact count.`,
+  );
 }
 
 function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
@@ -279,7 +291,9 @@ export default function WeeklyTrainingScreen() {
           ) : null}
 
           <KeyboardAwareScroll contentContainerStyle={styles.scroll}>
-            <Text style={styles.summary}>{weekSummary(sessions, weightKg)}</Text>
+            <Pressable onPress={() => explainCalories(weightKg)} accessibilityRole="button" accessibilityHint="Explains how the calories are worked out">
+              <Text style={styles.summary}>{weekSummary(sessions, weightKg)}  ⓘ</Text>
+            </Pressable>
             {(view === "week" ? [selectedDay] : DAY_ORDER).map((day) => {
               const daySessions = sessions.filter((s) => s.dayOfWeek === day);
               return (
@@ -325,15 +339,22 @@ export default function WeeklyTrainingScreen() {
                           label="Type of session"
                           title="Type of session"
                           options={ACTIVITY_OPTIONS}
-                          value={isActiveRecovery(s) ? "recovery" : s.activityType}
+                          value={isActiveRecovery(s) ? "recovery" : (cardioNamed(s) ?? s.activityType)}
                           onChange={(choice) => {
                             if (choice === "recovery") {
                               // Saved as an "other" session called Active recovery: light, about 30 minutes unless already set.
                               updateSession(s.id, { activityType: "other", intensity: "light", estimatedDurationMins: s.estimatedDurationMins ?? 30, label: s.label.trim() || "Active recovery" });
                               return;
                             }
-                            // Leaving Active recovery clears its name so it does not follow the session around.
-                            const clearName = isActiveRecovery(s) && s.label.trim().toLowerCase() === "active recovery" ? { label: "" } : {};
+                            if (choice === "run" || choice === "cycle") {
+                              // Saved as a cardio session called Run or Cycle: moderate, 45 or 60 minutes unless already set.
+                              const word = choice === "run" ? "Run" : "Cycle";
+                              updateSession(s.id, { activityType: "cardio", intensity: s.intensity ?? "moderate", estimatedDurationMins: s.estimatedDurationMins ?? (choice === "run" ? 45 : 60), label: s.label.trim() && !isActiveRecovery(s) && !cardioNamed(s) ? s.label : word });
+                              return;
+                            }
+                            // Leaving Active recovery, Run or Cycle clears its stock name so it does not follow the session around.
+                            const stock = s.label.trim().toLowerCase();
+                            const clearName = (isActiveRecovery(s) && stock === "active recovery") || (cardioNamed(s) && (stock === "run" || stock === "cycle")) ? { label: "" } : {};
                             // A match is usually hard and about 90 minutes; anything already chosen is left alone.
                             updateSession(s.id, choice === "match" ? { ...clearName, activityType: choice, intensity: s.intensity ?? "heavy", estimatedDurationMins: s.estimatedDurationMins ?? 90 } : { ...clearName, activityType: choice });
                           }}

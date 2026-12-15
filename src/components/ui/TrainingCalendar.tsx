@@ -1,17 +1,28 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useCallback, useMemo, useState } from "react";
-import { PanResponder, Pressable, StyleSheet, Text, View } from "react-native";
+import { LayoutAnimation, PanResponder, Platform, Pressable, StyleSheet, Text, UIManager, View } from "react-native";
 
 import { AppRadius } from "@/constants/theme";
 import { selectionFeedback } from "@/lib/haptics";
 import type { DayKind, DaySymbol } from "@/lib/day-kinds";
 import { makeStyles, useAppTheme } from "@/lib/theme";
 
+if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) UIManager.setLayoutAnimationEnabledExperimental(true);
+
+// One soft ease for opening, closing and paging, so the rows glide instead of jumping.
+const GLIDE = {
+  duration: 280,
+  create: { type: LayoutAnimation.Types.easeOut, property: LayoutAnimation.Properties.opacity },
+  update: { type: LayoutAnimation.Types.easeInEaseOut },
+  delete: { type: LayoutAnimation.Types.easeOut, property: LayoutAnimation.Properties.opacity },
+};
+
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 
 const ICON: Record<DayKind, keyof typeof Ionicons.glyphMap> = {
   weights: "barbell",
   run: "walk",
+  cycle: "bicycle",
   bodyweight: "body",
   recovery: "body",
   rest: "body",
@@ -22,6 +33,7 @@ const ICON: Record<DayKind, keyof typeof Ionicons.glyphMap> = {
 const LABEL: Record<DayKind, string> = {
   weights: "weights",
   run: "run",
+  cycle: "cycling",
   bodyweight: "bodyweight",
   recovery: "active recovery",
   rest: "rest day",
@@ -67,6 +79,7 @@ export function TrainingCalendar({
   const toggle = useCallback(
     (next: boolean) => {
       selectionFeedback();
+      LayoutAnimation.configureNext(GLIDE);
       setExpanded(next);
       const base = parse(selectedDate);
       setAnchor(next ? new Date(base.getFullYear(), base.getMonth(), 1) : mondayOf(base));
@@ -90,6 +103,7 @@ export function TrainingCalendar({
 
   function step(dir: -1 | 1) {
     selectionFeedback();
+    LayoutAnimation.configureNext(GLIDE);
     setAnchor((a) => (expanded ? new Date(a.getFullYear(), a.getMonth() + dir, 1) : new Date(a.getFullYear(), a.getMonth(), a.getDate() + dir * 7)));
   }
 

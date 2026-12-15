@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   StyleSheet,
   Text,
@@ -130,6 +131,15 @@ function weekSummary(sessions: WeeklyTrainingSession[], weightKg: number | null 
   const time = [Math.floor(mins / 60) ? `${Math.floor(mins / 60)}h` : "", mins % 60 ? `${mins % 60}m` : ""].filter(Boolean).join(" ");
   const kcal = training.reduce((total, s) => total + sessionKcal(s, weightKg), 0);
   return `${training.length} session${training.length === 1 ? "" : "s"} planned · about ${time}${kcal ? ` · ${kcal} kcal` : ""}`;
+}
+
+// What the tap on the calorie figure explains: the sum, with the person's own weight when it is known.
+function explainCalories(weightKg: number | null | undefined) {
+  const own = weightKg ? `For you, at ${Math.round(weightKg)} kg, a moderate hour comes to about ${sessionKcal({ activityType: "gym", intensity: "moderate", estimatedDurationMins: 60 }, weightKg)} kcal.` : "Add your weight in your profile and this uses your own figure.";
+  Alert.alert(
+    "How the calories are worked out",
+    `This is the extra energy your planned sessions use on top of what your body burns at rest, so it is based on you.\n\nExtra calories = effort level x your body weight (kg) x hours trained.\n\nEffort level: light 2.5, moderate 4, heavy 5.5. A heavier person uses more for the same session, and a harder session uses more than an easy one.\n\nIf a session has no effort or length set, it counts as moderate and 60 minutes. Rest days count as zero.\n\n${own}\n\nYour calorie targets add this to your daily maintenance figure on the days you train. It is an estimate, not an exact count.`,
+  );
 }
 
 function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
@@ -281,7 +291,9 @@ export default function WeeklyTrainingScreen() {
           ) : null}
 
           <KeyboardAwareScroll contentContainerStyle={styles.scroll}>
-            <Text style={styles.summary}>{weekSummary(sessions, weightKg)}</Text>
+            <Pressable onPress={() => explainCalories(weightKg)} accessibilityRole="button" accessibilityHint="Explains how the calories are worked out">
+              <Text style={styles.summary}>{weekSummary(sessions, weightKg)}  ⓘ</Text>
+            </Pressable>
             {(view === "week" ? [selectedDay] : DAY_ORDER).map((day) => {
               const daySessions = sessions.filter((s) => s.dayOfWeek === day);
               return (

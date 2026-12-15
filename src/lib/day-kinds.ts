@@ -8,7 +8,7 @@
 //   sport       a planned sport or match
 //   other       anything else planned
 
-export type DayKind = "weights" | "run" | "bodyweight" | "rest" | "sport" | "other";
+export type DayKind = "weights" | "run" | "bodyweight" | "recovery" | "rest" | "sport" | "other";
 
 interface SessionLike {
   date: string;
@@ -18,6 +18,7 @@ interface SessionLike {
 
 export interface PlanLike {
   dayOfWeek: number;
+  label?: string;
   activityType: "gym" | "sport" | "match" | "cardio" | "rest" | "other";
   recurring: boolean;
   weekOf: string | null;
@@ -41,7 +42,7 @@ export function classifySession(s: Pick<SessionLike, "exercises" | "runs">): Day
   return "bodyweight";
 }
 
-const PRIORITY: DayKind[] = ["weights", "run", "bodyweight", "sport", "other", "rest"];
+const PRIORITY: DayKind[] = ["weights", "run", "bodyweight", "sport", "recovery", "other", "rest"];
 
 function strongest(kinds: DayKind[]): DayKind | null {
   for (const k of PRIORITY) if (kinds.includes(k)) return k;
@@ -64,8 +65,14 @@ export function doneKindByDate(sessions: SessionLike[]): Map<string, DayKind> {
   return out;
 }
 
-function planKind(t: PlanLike["activityType"]): DayKind {
-  switch (t) {
+/** Active recovery is saved as an "other" session called Active recovery (the server has no separate type for it). */
+export function isActiveRecovery(p: Pick<PlanLike, "activityType" | "label">): boolean {
+  return p.activityType === "other" && /^\s*active recovery\b/i.test(p.label ?? "");
+}
+
+function planKind(p: Pick<PlanLike, "activityType" | "label">): DayKind {
+  if (isActiveRecovery(p)) return "recovery";
+  switch (p.activityType) {
     case "gym":
       return "weights";
     case "cardio":
@@ -98,12 +105,13 @@ export function plannedSessionsForDate<T extends PlanLike>(plan: T[], date: stri
 
 /** The symbol for a date from the member's weekly plan, or null if nothing is planned. */
 export function plannedKindForDate(plan: PlanLike[], date: string): DayKind | null {
-  return strongest(plannedSessionsForDate(plan, date).map((p) => planKind(p.activityType)));
+  // A rest day is left blank on the calendar.
+  return strongest(plannedSessionsForDate(plan, date).map(planKind).filter((k) => k !== "rest"));
 }
 
 /** The symbol type for one planned session. */
-export function kindForPlanned(p: Pick<PlanLike, "activityType">): DayKind {
-  return planKind(p.activityType);
+export function kindForPlanned(p: Pick<PlanLike, "activityType" | "label">): DayKind {
+  return planKind(p);
 }
 
 export interface DaySymbol {

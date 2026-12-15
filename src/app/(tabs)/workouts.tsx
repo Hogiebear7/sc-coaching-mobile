@@ -388,9 +388,8 @@ export default function WorkoutsScreen() {
           {/* Selected day */}
           <View style={styles.section}>
             <SectionTitle title={selectedDate === today ? "Today" : formatLongDate(selectedDate)} />
-            {plannedForSelected.map((p) => {
+            {plannedForSelected.filter((p) => kindForPlanned(p) !== "rest").map((p) => {
               const kind = kindForPlanned(p);
-              const isRest = kind === "rest";
               const bits = [
                 p.startTime ?? (p.timeOfDay ? p.timeOfDay[0].toUpperCase() + p.timeOfDay.slice(1) : null),
                 p.estimatedDurationMins ? `about ${p.estimatedDurationMins} min` : null,
@@ -401,11 +400,11 @@ export default function WorkoutsScreen() {
                   <View style={styles.plannedRow}>
                     <Ionicons name={kind === "weights" ? "barbell-outline" : kind === "run" ? "walk-outline" : kind === "sport" ? "football-outline" : kind === "other" ? "fitness-outline" : "body-outline"} size={24} color={colors.textMuted} />
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.plannedLabel}>Planned: {p.label || (isRest ? "Rest day" : "Training")}</Text>
-                      <Text style={styles.plannedSub}>{isRest ? "Recovery day. Light activity still counts." : bits.join(" · ") || "From your Weekly training"}</Text>
+                      <Text style={styles.plannedLabel}>Planned: {p.label || (kind === "recovery" ? "Active recovery" : "Training")}</Text>
+                      <Text style={styles.plannedSub}>{kind === "recovery" ? ["Easy movement, no heavy work", ...bits].join(" · ") : bits.join(" · ") || "From your Weekly training"}</Text>
                     </View>
                   </View>
-                  {!isRest && sessionsForSelectedDate.length === 0 ? (
+                  {sessionsForSelectedDate.length === 0 ? (
                     <Button
                       title="Log it"
                       variant="secondary"

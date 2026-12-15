@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { classifySession, doneKindByDate, plannedKindForDate, symbolForDate } from "../day-kinds";
+import { isActiveRecovery, classifySession, doneKindByDate, plannedKindForDate, symbolForDate } from "../day-kinds";
 
 const ex = (weight: string | null, setWeights: (string | null)[] = []) => ({ weight, setDetails: setWeights.map((w) => ({ weight: w })) });
 
@@ -40,8 +40,8 @@ describe("plannedKindForDate", () => {
     expect(plannedKindForDate(plan, "2026-12-16")).toBe("run"); // Wednesday of that week
     expect(plannedKindForDate(plan, "2026-12-23")).toBeNull();
   });
-  it("maps rest", () => {
-    expect(plannedKindForDate(plan, "2026-12-20")).toBe("rest"); // a Sunday
+  it("leaves rest blank", () => {
+    expect(plannedKindForDate(plan, "2026-12-20")).toBeNull(); // a Sunday
   });
 });
 
@@ -52,5 +52,20 @@ describe("symbolForDate", () => {
     expect(symbolForDate("2026-12-07", "2026-12-15", done, plan)).toEqual({ kind: "run", done: true });
     expect(symbolForDate("2026-12-14", "2026-12-15", done, plan)).toBeNull(); // past Monday, not done
     expect(symbolForDate("2026-12-21", "2026-12-15", done, plan)).toEqual({ kind: "weights", done: false });
+  });
+});
+
+describe("active recovery and rest", () => {
+  const plan = [
+    { dayOfWeek: 2, activityType: "rest" as const, recurring: true, weekOf: null },
+    { dayOfWeek: 4, activityType: "other" as const, label: "Active recovery", recurring: true, weekOf: null },
+  ];
+  it("leaves a rest day blank", () => {
+    expect(plannedKindForDate(plan, "2026-12-15")).toBeNull(); // a Tuesday
+  });
+  it("shows active recovery with its own symbol", () => {
+    expect(plannedKindForDate(plan, "2026-12-17")).toBe("recovery"); // a Thursday
+    expect(isActiveRecovery({ activityType: "other", label: " active recovery walk" })).toBe(true);
+    expect(isActiveRecovery({ activityType: "gym", label: "Active recovery" })).toBe(false);
   });
 });

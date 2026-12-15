@@ -168,6 +168,7 @@ export default function WorkoutSummaryScreen() {
         ) : (
           <UpsellCard icon="analytics-outline" title="Session review" body={notInPlanCopy("Session review")} />
         )}
+        <Button title="See this week's sets by muscle" variant="secondary" onPress={() => router.push("/set-levels")} style={{ marginTop: 10 }} />
         <Button title="Done" variant="secondary" onPress={() => router.replace("/workouts")} style={{ marginTop: 10 }} />
         <Button title="View full history" variant="secondary" onPress={() => router.push("/workout-history")} style={{ marginTop: 10 }} />
       </ScrollView>

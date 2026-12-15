@@ -59,7 +59,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "S&C Coaching uses the camera to scan barcodes and nutrition labels when logging food.",
+          "cameraPermission": "S&C Coaching uses the camera to scan barcodes and nutrition labels when logging food, and to take progress photos that stay on your phone.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
@@ -67,7 +67,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "S&C Coaching uses your photo library to set a profile picture and to identify food from an uploaded photo or screenshot.",
+          "photosPermission": "S&C Coaching uses your photo library to set a profile picture, to identify food from an uploaded photo or screenshot, and to add progress photos that stay on your phone.",
           "microphonePermission": false
         }
       ],

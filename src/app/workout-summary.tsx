@@ -36,6 +36,8 @@ export interface WorkoutSummaryData {
     setsLogged: number;
     setsCompleted: number;
     isPb: boolean;
+    /** How it went against the last time this exercise was logged, when there is something to compare. */
+    vsLast?: { direction: "up" | "down" | "same" | "first"; label: string } | null;
     /** Cardio is listed with the exercises, in the place it was done. */
     kind?: "exercise" | "cardio";
     /** The superset label ("A1") and its colour, when the entry was in a superset. */
@@ -137,6 +139,13 @@ export default function WorkoutSummaryScreen() {
                       ) : null}
                     </View>
                     <Text style={styles.rowSub}>{ex.summary || "—"}</Text>
+                    {ex.vsLast ? (
+                      <Text
+                        style={[styles.rowVs, ex.vsLast.direction === "up" && { color: colors.success }, ex.vsLast.direction === "down" && { color: colors.textMuted }]}
+                      >
+                        {ex.vsLast.label}
+                      </Text>
+                    ) : null}
                   </View>
                   {ex.kind === "cardio" && ex.setsLogged <= 1 ? (
                     <Text style={styles.rowUnit}>cardio</Text>
@@ -224,6 +233,7 @@ const useStyles = makeStyles((c) =>
     nameRow: { flexDirection: "row", alignItems: "center", gap: 8 },
     rowTitle: { fontSize: 16, color: c.text, flexShrink: 1 },
     rowSub: { fontSize: 14, color: c.textMuted, marginTop: 2 },
+    rowVs: { fontSize: 13, color: c.textSecondary, marginTop: 2 },
     rowValue: { fontSize: 16, fontWeight: "600", color: c.text, fontVariant: ["tabular-nums"] },
     rowUnit: { fontSize: 13, fontWeight: "400", color: c.textMuted },
     pbTag: { borderRadius: 6, backgroundColor: c.brand, paddingHorizontal: 6, paddingVertical: 1 },

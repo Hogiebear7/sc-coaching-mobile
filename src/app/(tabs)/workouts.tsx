@@ -8,7 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { MetricTile, PillButton, RangePills, RoundIconButton, SectionTitle, TileGrid } from "@/components/app/primitives";
 import { Button } from "@/components/ui/Button";
 import { TrainingCalendar } from "@/components/ui/TrainingCalendar";
-import { doneKindByDate, symbolForDate } from "@/lib/day-kinds";
+import { doneKindByDate, kindForPlanned, plannedSessionsForDate, symbolForDate } from "@/lib/day-kinds";
 import { useWeeklyTraining } from "@/lib/queries/weekly-training";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ExerciseSwapSheet } from "@/components/ui/ExerciseSwapSheet";
@@ -176,6 +176,11 @@ export default function WorkoutsScreen() {
   const planSessions = weeklyPlan?.sessions;
   const symbolFor = useCallback((date: string) => symbolForDate(date, today, doneByDate, planSessions ?? []), [today, doneByDate, planSessions]);
   const [showMoreRecent, setShowMoreRecent] = useState(false);
+  // What the member planned for the selected day in Weekly training; from today on, and only while nothing is logged for it yet.
+  const plannedForSelected = useMemo(
+    () => (selectedDate >= today ? plannedSessionsForDate(planSessions ?? [], selectedDate) : []),
+    [planSessions, selectedDate, today],
+  );
   const sectionByExerciseId = useMemo(
     () => new Map((data?.exerciseLibrary ?? []).map((e) => [e.id, e.section])),
     [data]
@@ -383,6 +388,34 @@ export default function WorkoutsScreen() {
           {/* Selected day */}
           <View style={styles.section}>
             <SectionTitle title={selectedDate === today ? "Today" : formatLongDate(selectedDate)} />
+            {plannedForSelected.map((p) => {
+              const kind = kindForPlanned(p);
+              const isRest = kind === "rest";
+              const bits = [
+                p.startTime ?? (p.timeOfDay ? p.timeOfDay[0].toUpperCase() + p.timeOfDay.slice(1) : null),
+                p.estimatedDurationMins ? `about ${p.estimatedDurationMins} min` : null,
+                p.intensity ? p.intensity[0].toUpperCase() + p.intensity.slice(1) : null,
+              ].filter(Boolean);
+              return (
+                <SnowBox key={p.id} style={[styles.card, { marginBottom: 10 }]}>
+                  <View style={styles.plannedRow}>
+                    <Ionicons name={kind === "weights" ? "barbell-outline" : kind === "run" ? "walk-outline" : kind === "sport" ? "football-outline" : kind === "other" ? "fitness-outline" : "body-outline"} size={24} color={colors.textMuted} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.plannedLabel}>Planned: {p.label || (isRest ? "Rest day" : "Training")}</Text>
+                      <Text style={styles.plannedSub}>{isRest ? "Recovery day. Light activity still counts." : bits.join(" · ") || "From your Weekly training"}</Text>
+                    </View>
+                  </View>
+                  {!isRest && sessionsForSelectedDate.length === 0 ? (
+                    <Button
+                      title="Log it"
+                      variant="secondary"
+                      onPress={() => router.push({ pathname: "/log-workout", params: { date: selectedDate, title: p.label || undefined } })}
+                      style={{ marginTop: 12 }}
+                    />
+                  ) : null}
+                </SnowBox>
+              );
+            })}
             {sessionsForSelectedDate.length > 0 ? (
               sessionsForSelectedDate.map((s, i) => (
                 <SessionCard
@@ -928,6 +961,9 @@ const useStyles = makeStyles((c) =>
 
     list: { backgroundColor: c.surface, borderRadius: AppRadius.card, overflow: "hidden" },
     row: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 62, paddingHorizontal: 16, paddingVertical: 10 },
+    plannedRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+    plannedLabel: { fontSize: 16, fontWeight: "600", color: c.text },
+    plannedSub: { fontSize: 14, color: c.textMuted, marginTop: 2 },
     showMore: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 44, marginTop: 4 },
     showMoreText: { fontSize: 15, fontWeight: "600", color: c.text },
     rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.hairline },

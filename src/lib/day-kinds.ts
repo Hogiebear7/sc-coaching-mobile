@@ -16,7 +16,7 @@ interface SessionLike {
   runs: unknown[];
 }
 
-interface PlanLike {
+export interface PlanLike {
   dayOfWeek: number;
   activityType: "gym" | "sport" | "match" | "cardio" | "rest" | "other";
   recurring: boolean;
@@ -86,16 +86,24 @@ function addDays(iso: string, n: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-/** The symbol for a date from the member's weekly plan (a one-off counts only in its own week), or null if nothing is planned. */
-export function plannedKindForDate(plan: PlanLike[], date: string): DayKind | null {
+/** The planned sessions that fall on a date (a one-off counts only in its own week). */
+export function plannedSessionsForDate<T extends PlanLike>(plan: T[], date: string): T[] {
   const dow = new Date(`${date}T00:00:00Z`).getUTCDay();
-  const kinds: DayKind[] = [];
-  for (const p of plan) {
-    if (p.dayOfWeek !== dow) continue;
-    if (p.recurring) kinds.push(planKind(p.activityType));
-    else if (p.weekOf && date >= p.weekOf && date <= addDays(p.weekOf, 6)) kinds.push(planKind(p.activityType));
-  }
-  return strongest(kinds);
+  return plan.filter((p) => {
+    if (p.dayOfWeek !== dow) return false;
+    if (p.recurring) return true;
+    return !!p.weekOf && date >= p.weekOf && date <= addDays(p.weekOf, 6);
+  });
+}
+
+/** The symbol for a date from the member's weekly plan, or null if nothing is planned. */
+export function plannedKindForDate(plan: PlanLike[], date: string): DayKind | null {
+  return strongest(plannedSessionsForDate(plan, date).map((p) => planKind(p.activityType)));
+}
+
+/** The symbol type for one planned session. */
+export function kindForPlanned(p: Pick<PlanLike, "activityType">): DayKind {
+  return planKind(p.activityType);
 }
 
 export interface DaySymbol {

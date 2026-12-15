@@ -8,7 +8,7 @@
 //   sport       a planned sport or match
 //   other       anything else planned
 
-export type DayKind = "weights" | "run" | "bodyweight" | "recovery" | "rest" | "sport" | "other";
+export type DayKind = "weights" | "run" | "cycle" | "bodyweight" | "recovery" | "rest" | "sport" | "other";
 
 interface SessionLike {
   date: string;
@@ -42,7 +42,7 @@ export function classifySession(s: Pick<SessionLike, "exercises" | "runs">): Day
   return "bodyweight";
 }
 
-const PRIORITY: DayKind[] = ["weights", "run", "bodyweight", "sport", "recovery", "other", "rest"];
+const PRIORITY: DayKind[] = ["weights", "run", "cycle", "bodyweight", "sport", "recovery", "other", "rest"];
 
 function strongest(kinds: DayKind[]): DayKind | null {
   for (const k of PRIORITY) if (kinds.includes(k)) return k;
@@ -70,8 +70,17 @@ export function isActiveRecovery(p: Pick<PlanLike, "activityType" | "label">): b
   return p.activityType === "other" && /^\s*active recovery\b/i.test(p.label ?? "");
 }
 
+/** A cardio session named Run or Cycle (the server has one cardio type, so the name tells them apart). */
+export function cardioNamed(p: Pick<PlanLike, "activityType" | "label">): "run" | "cycle" | null {
+  if (p.activityType !== "cardio") return null;
+  if (/^\s*run\b/i.test(p.label ?? "")) return "run";
+  if (/^\s*cycl/i.test(p.label ?? "")) return "cycle";
+  return null;
+}
+
 function planKind(p: Pick<PlanLike, "activityType" | "label">): DayKind {
   if (isActiveRecovery(p)) return "recovery";
+  if (cardioNamed(p) === "cycle") return "cycle";
   switch (p.activityType) {
     case "gym":
       return "weights";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isActiveRecovery, classifySession, doneKindByDate, plannedKindForDate, symbolForDate } from "../day-kinds";
+import { cardioNamed, isActiveRecovery, classifySession, doneKindByDate, plannedKindForDate, symbolForDate } from "../day-kinds";
 
 const ex = (weight: string | null, setWeights: (string | null)[] = []) => ({ weight, setDetails: setWeights.map((w) => ({ weight: w })) });
 
@@ -67,5 +67,14 @@ describe("active recovery and rest", () => {
     expect(plannedKindForDate(plan, "2026-12-17")).toBe("recovery"); // a Thursday
     expect(isActiveRecovery({ activityType: "other", label: " active recovery walk" })).toBe(true);
     expect(isActiveRecovery({ activityType: "gym", label: "Active recovery" })).toBe(false);
+  });
+});
+
+describe("run and cycle sessions", () => {
+  it("tells a planned Run or Cycle apart from other cardio", () => {
+    expect(cardioNamed({ activityType: "cardio", label: "Run" })).toBe("run");
+    expect(cardioNamed({ activityType: "cardio", label: "Cycle" })).toBe("cycle");
+    expect(cardioNamed({ activityType: "cardio", label: "Rowing" })).toBeNull();
+    expect(cardioNamed({ activityType: "gym", label: "Run" })).toBeNull();
   });
 });

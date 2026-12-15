@@ -289,6 +289,7 @@ function AuthGate() {
       <Stack.Screen name="nutrients" options={{ presentation: "card" }} />
       <Stack.Screen name="checkin-scan" options={{ presentation: "card" }} />
       <Stack.Screen name="targets" options={{ presentation: "card" }} />
+      <Stack.Screen name="progress-photos" options={{ presentation: "card" }} />
       <Stack.Screen name="benchmarks" options={{ presentation: "card" }} />
       <Stack.Screen name="target-edit" options={{ presentation: "card" }} />
       <Stack.Screen name="log-workout" options={{ presentation: "modal" }} />

@@ -11,6 +11,7 @@ import { makeLegacyStyles, useLegacyColors } from "@/lib/theme";
 import { canSubmitDeletion, DELETE_CONFIRM_WORD } from "@/lib/account-deletion";
 import { ApiError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
+import { clearProgressPhotos } from "@/lib/progress-photos/store";
 import { useDeleteAccount } from "@/lib/queries/profile";
 
 // Settings -> Delete account. Two things are required, never one tap: the current password and the word DELETE. The server re-checks both and refuses
@@ -22,7 +23,7 @@ export default function DeleteAccountScreen() {
   const Color = useLegacyColors();
 
   const router = useRouter();
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
   const deleteAccount = useDeleteAccount();
   const [password, setPassword] = useState("");
   const [confirmText, setConfirmText] = useState("");
@@ -40,6 +41,7 @@ export default function DeleteAccountScreen() {
       setError(e instanceof ApiError ? e.message : "We couldn't delete your account. Please try again.");
       return;
     }
+    if (user?.id) await clearProgressPhotos(user.id);
     await logout();
   }
 

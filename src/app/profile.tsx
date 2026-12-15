@@ -672,6 +672,17 @@ export default function ProfileScreen() {
               <Ionicons name="chevron-forward" size={18} color={Color.textFaint} />
             </Pressable>
 
+            <Pressable onPress={() => router.push("/progress-photos")} style={[styles.cycleRow, { marginTop: Spacing.sm }]}>
+              <View style={styles.cycleRowIcon}>
+                <Ionicons name="images-outline" size={18} color={Color.gold} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.settingTitle}>Progress photos</Text>
+                <Text style={styles.settingSub}>Private photos kept on this phone, with a first-and-latest comparison</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={Color.textFaint} />
+            </Pressable>
+
             {data.cycleTrackingEligible ? (
               <>
                 <Pressable onPress={() => router.push("/cycle-tracking")} style={[styles.cycleRow, { marginTop: Spacing.sm }]} {...tourTarget("profile.cycle")}>

@@ -80,6 +80,7 @@ import {
 import type { WorkoutSummaryData } from "@/app/workout-summary";
 import { exercisesWithMissingWeight, weightForNewSet } from "@/lib/set-weights";
 import { setPendingWorkoutSummary } from "@/lib/workout-summary-handoff";
+import { compareToLastTime, entryToCompareSets, type LastTimeComparison } from "@/lib/workout-compare";
 import { setPendingWorkoutTemplateSeed } from "@/lib/workout-template-seed";
 import { makeLegacyStyles, useLegacyColors } from "@/lib/theme";
 import { BlurBackdrop } from "@/components/ui/BlurBackdrop";
@@ -1493,6 +1494,18 @@ export default function LogWorkoutScreen() {
             })),
           }),
           isPb,
+          // Against the most recent earlier session; data.sessions does not yet hold this one.
+          vsLast: (() => {
+            if (r.unitMode !== "weight") return null;
+            const last = getLastExercisePerformance(data?.sessions ?? [], r.name);
+            return compareToLastTime(
+              filled.map((sr) => ({
+                weight: sr.weight ? parseFloat(sr.weight) : null,
+                reps: sr.reps ? parseInt(sr.reps, 10) : null,
+              })),
+              last ? entryToCompareSets(last.entry) : null
+            );
+          })(),
         };
       });
       // Cardio goes in the summary like any other entry, in the place it was done, with the same superset labels.
@@ -1534,6 +1547,7 @@ export default function LogWorkoutScreen() {
         setsLogged: e.setsLogged,
         setsCompleted: e.setsCompleted,
         isPb: e.isPb,
+        vsLast: (e as { vsLast?: LastTimeComparison | null }).vsLast ?? null,
         kind: ("kind" in e ? e.kind : "exercise") as "exercise" | "cardio",
         badge: summaryBadges[i],
       }));

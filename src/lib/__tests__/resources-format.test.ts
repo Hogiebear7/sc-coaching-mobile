@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { canSearch, guideUrl, journalLine, parseSummarySections, shortAuthors, guideTopics, filterGuides } from "../resources-format";
+import { canSearch, guideUrl, journalLine, parseSummarySections, shortAuthors, guideTopics, filterGuides, lifeStageGroups } from "../resources-format";
 
 describe("shortAuthors", () => {
   it("keeps two or fewer", () => {
@@ -92,5 +92,27 @@ describe("guideTopics and filterGuides", () => {
   it("returns everything for an empty search and nothing for no match", () => {
     expect(filterGuides(guides, null, "  ")).toHaveLength(5);
     expect(filterGuides(guides, null, "zebra")).toEqual([]);
+  });
+});
+
+describe("lifeStageGroups", () => {
+  const ids = ["training-in-pregnancy", "pelvic-floor-and-training", "menopause-and-training", "hot-flushes-and-night-sweats", "cycle-syncing", "sleep", "other"];
+  const guides = ids.map((id) => ({ id }));
+  const none = { pregnant: false, postpartum: false, menopause: false, cycle: false };
+  it("returns nothing when no stage applies", () => {
+    expect(lifeStageGroups(none, guides)).toEqual([]);
+  });
+  it("picks pregnancy guides in order and skips missing ids", () => {
+    const g = lifeStageGroups({ ...none, pregnant: true }, guides);
+    expect(g).toHaveLength(1);
+    expect(g[0].key).toBe("pregnant");
+    expect(g[0].guides.map((x) => x.id)).toEqual(["training-in-pregnancy", "pelvic-floor-and-training", "sleep"]);
+  });
+  it("shows menopause and cycle together, but not cycle while pregnant", () => {
+    expect(lifeStageGroups({ ...none, menopause: true, cycle: true }, guides).map((x) => x.key)).toEqual(["menopause", "cycle"]);
+    expect(lifeStageGroups({ ...none, pregnant: true, cycle: true }, guides).map((x) => x.key)).toEqual(["pregnant"]);
+  });
+  it("returns nothing for a stage whose guides are not in the list", () => {
+    expect(lifeStageGroups({ ...none, postpartum: true }, [{ id: "other" }])).toEqual([]);
   });
 });

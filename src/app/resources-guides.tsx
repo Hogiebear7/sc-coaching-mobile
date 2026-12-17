@@ -10,8 +10,11 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { API_BASE_URL } from "@/constants/config";
 import { Spacing } from "@/constants/theme";
+import { useCycleData } from "@/lib/queries/cycle";
+import { usePregnancyData } from "@/lib/queries/pregnancy";
+import { useProfile } from "@/lib/queries/profile";
 import { fetchGuides } from "@/lib/queries/resources";
-import { filterGuides, guideTopics, guideUrl, type Guide } from "@/lib/resources-format";
+import { filterGuides, guideTopics, guideUrl, lifeStageGroups, type Guide } from "@/lib/resources-format";
 import { makeLegacyStyles, useAppTheme, useLegacyColors } from "@/lib/theme";
 import { CAN_SELL_DIGITAL_PLAN, DIGITAL_PLAN_ROUTE, notInPlanCopy } from "@/lib/upsell-config";
 
@@ -58,6 +61,25 @@ export default function ResourcesGuidesScreen() {
   const topics = useMemo(() => guideTopics(guides), [guides]);
   const visible = useMemo(() => filterGuides(guides, topic, search), [guides, topic, search]);
   const showTiles = topic === null && search.trim() === "";
+  // Guides picked for the member's stage of life, from settings they already control. Nothing new is stored. Reads are skipped when cycle features are not available to them.
+  const { data: profile } = useProfile();
+  const stageEligible = profile?.cycleTrackingEligible ?? false;
+  const { data: cycleData } = useCycleData(stageEligible);
+  const { data: pregnancyData } = usePregnancyData(stageEligible);
+  const trimester = pregnancyData?.estimate.trimester ?? null;
+  const stageGroups = useMemo(
+    () =>
+      lifeStageGroups(
+        {
+          pregnant: pregnancyData?.isPregnant === true && trimester !== "postpartum",
+          postpartum: trimester === "postpartum",
+          menopause: cycleData?.menopauseSupportEnabled === true,
+          cycle: cycleData?.enabled === true,
+        },
+        guides,
+      ),
+    [pregnancyData?.isPregnant, trimester, cycleData?.menopauseSupportEnabled, cycleData?.enabled, guides],
+  );
   const openGuide = async (g: Guide) => {
     if (guidesLocked) return;
     const url = guideUrl(API_BASE_URL, g.path);
@@ -89,6 +111,28 @@ export default function ResourcesGuidesScreen() {
               </Pressable>
             ) : null}
           </View>
+        ) : null}
+        {showTiles && stageGroups.map((group) => (
+          <View key={group.key} style={styles.stageBlock}>
+            <View style={styles.stageHeader}>
+              <Ionicons name="sparkles-outline" size={16} color={trim} />
+              <Text style={[styles.stageTitle, { color: trim }]}>{group.title}</Text>
+            </View>
+            {group.guides.map((g) => (
+              <Pressable key={g.id} onPress={() => openGuide(g)} disabled={guidesLocked} accessibilityRole="button" accessibilityState={{ disabled: guidesLocked }} accessibilityLabel={`${group.title}: ${g.title}${guidesLocked ? ". Not in your current plan." : ""}`} style={[styles.stageRow, { borderColor: Color.borderDefault }, guidesLocked ? { opacity: 0.6 } : undefined]}>
+                <Text style={styles.stageRowTitle} numberOfLines={2}>
+                  {g.title}
+                </Text>
+                <Ionicons name={guidesLocked ? "lock-closed-outline" : "chevron-forward"} size={18} color={Color.textFaint} />
+              </Pressable>
+            ))}
+          </View>
+        ))}
+        {showTiles && stageEligible && guides.length > 0 && stageGroups.length === 0 ? (
+          <Pressable onPress={() => router.push("/cycle-tracking" as never)} accessibilityRole="button" accessibilityLabel="Set up pregnancy, menopause or cycle tracking to see guides picked for you" style={[styles.stageHint, { borderColor: Color.borderDefault }]}>
+            <Ionicons name="sparkles-outline" size={16} color={trim} />
+            <Text style={styles.stageHintText}>Using pregnancy, menopause or cycle tracking in the app? Turn it on and guides picked for you will show here.</Text>
+          </Pressable>
         ) : null}
         {showTiles ? (
           <View style={styles.tileGrid}>
@@ -134,6 +178,13 @@ export default function ResourcesGuidesScreen() {
 const useStyles = makeLegacyStyles((Color) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: Color.bg0 },
+    stageBlock: { gap: Spacing.sm },
+    stageHeader: { flexDirection: "row", alignItems: "center", gap: 6 },
+    stageTitle: { fontSize: 15, fontWeight: "700" },
+    stageRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, paddingVertical: Spacing.sm, paddingHorizontal: Spacing.md, borderWidth: 1, borderRadius: 12, backgroundColor: Color.surface1, minHeight: 48 },
+    stageRowTitle: { flex: 1, fontSize: 15, color: Color.textPrimary },
+    stageHint: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, padding: Spacing.md, borderWidth: 1, borderRadius: 12 },
+    stageHintText: { flex: 1, fontSize: 13, color: Color.textMuted, lineHeight: 18 },
     header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md },
     backButton: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", marginLeft: -8 },
     headerTitle: { fontSize: 20, fontWeight: "600", color: Color.textPrimary, flexShrink: 1, textAlign: "center" },

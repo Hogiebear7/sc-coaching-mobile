@@ -81,12 +81,13 @@ export interface Guide {
   title: string;
   topic: string;
   summary: string;
-  /** A short-lived link on our site, such as /api/guides/energy-balance?e=1797500000000&s=<64 hex>. */
-  path: string;
+  /** A short-lived link on our site, such as /api/guides/energy-balance?e=1797500000000&s=<64 hex>. Null when the member's plan does not include the guides. */
+  path: string | null;
 }
 
 /** The full web address of a guide. Only our own guide links are accepted, so a bad reply from the server can never send the app somewhere else. */
-export function guideUrl(baseUrl: string, path: string): string | null {
+export function guideUrl(baseUrl: string, path: string | null): string | null {
+  if (!path) return null;
   if (!/^\/api\/guides\/[a-z0-9-]+\?e=\d{1,15}&s=[0-9a-f]{64}$/.test(path)) return null;
   return `${baseUrl.replace(/\/+$/, "")}${path}`;
 }

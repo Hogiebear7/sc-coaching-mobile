@@ -54,6 +54,9 @@ describe("guideUrl", () => {
     expect(guideUrl("https://sandccoaching.com", link)).toBe(`https://sandccoaching.com${link}`);
     expect(guideUrl("https://sandccoaching.com/", link)).toBe(`https://sandccoaching.com${link}`);
   });
+  it("gives nothing for a locked guide (no link)", () => {
+    expect(guideUrl("https://sandccoaching.com", null)).toBeNull();
+  });
   it("refuses anything that is not our own guide link", () => {
     expect(guideUrl("https://sandccoaching.com", `https://evil.example/x.pdf`)).toBeNull();
     expect(guideUrl("https://sandccoaching.com", `/api/guides/../secret?e=1&s=${sig}`)).toBeNull();

@@ -36,8 +36,10 @@ export default function ResourcesScreen() {
   const [overview, setOverview] = useState<Overview | null>(null);
 
   const guidesQuery = useQuery({ queryKey: ["resources", "guides"], queryFn: fetchGuides, staleTime: 10 * 60_000 });
-  const guides = guidesQuery.data ?? [];
+  const guides = guidesQuery.data?.guides ?? [];
+  const guidesLocked = guidesQuery.data?.locked ?? false;
   const openGuide = async (g: Guide) => {
+    if (guidesLocked) return;
     const url = guideUrl(API_BASE_URL, g.path);
     if (url) await WebBrowser.openBrowserAsync(url);
   };
@@ -72,15 +74,16 @@ export default function ResourcesScreen() {
         {guides.length > 0 ? (
           <>
             <Text style={styles.sectionLabelFirst}>S&amp;C guides</Text>
-            <Text style={styles.intro}>Short, practical guides from our coaches. Tap one to read it.</Text>
+            <Text style={styles.intro}>{guidesLocked ? notInPlanCopy("Short, practical guides from our coaches") : "Short, practical guides from our coaches. Tap one to read it."}</Text>
+            {guidesLocked && CAN_SELL_DIGITAL_PLAN ? <Button title="See the App Subscription" onPress={() => router.push(DIGITAL_PLAN_ROUTE as never)} variant="secondary" /> : null}
             {guides.map((g) => (
-              <Pressable key={g.id} onPress={() => openGuide(g)} accessibilityRole="button" accessibilityLabel={`${g.title}. ${g.topic}. ${g.summary}`}>
+              <Pressable key={g.id} onPress={() => openGuide(g)} disabled={guidesLocked} accessibilityRole="button" accessibilityState={{ disabled: guidesLocked }} accessibilityLabel={`${g.title}. ${g.topic}. ${g.summary}${guidesLocked ? ". Not in your current plan." : ""}`} style={guidesLocked ? { opacity: 0.6 } : undefined}>
                 <Card style={styles.paperCard}>
                   <View style={styles.paperTop}>
                     <Text style={styles.paperTitle} numberOfLines={3}>
                       {g.title}
                     </Text>
-                    <Ionicons name="document-text-outline" size={20} color={Color.textFaint} />
+                    <Ionicons name={guidesLocked ? "lock-closed-outline" : "document-text-outline"} size={20} color={Color.textFaint} />
                   </View>
                   <Text style={styles.paperMeta}>{g.summary}</Text>
                   <Text style={styles.guideTopic}>{g.topic}</Text>

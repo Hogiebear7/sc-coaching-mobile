@@ -45,8 +45,8 @@ export async function overviewOfTopic(q: string): Promise<Overview> {
   return { summary: r.data.summary, sources: r.data.sources };
 }
 
-/** S&C's own guides. Empty for members of other gyms, so the screen simply hides the section. */
-export async function fetchGuides(): Promise<Guide[]> {
-  const r = await apiFetch<{ success: true; data: { guides: Guide[] } }>("/api/mobile/resources/guides");
-  return r.data.guides;
+/** S&C's own guides. `locked` means the member's plan does not include them (the titles still come, without links). Empty for members of other gyms. */
+export async function fetchGuides(): Promise<{ guides: Guide[]; locked: boolean }> {
+  const r = await apiFetch<{ success: true; data: { guides: Guide[]; locked: boolean } }>("/api/mobile/resources/guides");
+  return { guides: r.data.guides, locked: r.data.locked };
 }

@@ -2,7 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useMemo, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/Button";
@@ -10,18 +11,53 @@ import { Card } from "@/components/ui/Card";
 import { API_BASE_URL } from "@/constants/config";
 import { Spacing } from "@/constants/theme";
 import { fetchGuides } from "@/lib/queries/resources";
-import { guideUrl, type Guide } from "@/lib/resources-format";
-import { makeLegacyStyles, useLegacyColors } from "@/lib/theme";
+import { filterGuides, guideTopics, guideUrl, type Guide } from "@/lib/resources-format";
+import { makeLegacyStyles, useAppTheme, useLegacyColors } from "@/lib/theme";
 import { CAN_SELL_DIGITAL_PLAN, DIGITAL_PLAN_ROUTE, notInPlanCopy } from "@/lib/upsell-config";
+
+// The guides hub: search, then topic tiles (trimmed gold in dark mode, blue in light), then the list for the chosen topic. Owner decision 2026-12-17.
+const TOPIC_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
+  Training: "barbell-outline",
+  Nutrition: "nutrition-outline",
+  Recovery: "bed-outline",
+  Mindset: "bulb-outline",
+  "Women's health": "heart-outline",
+};
+
+function TopicTile({ topic, count, trim, onPress }: { topic: string; count: number; trim: string; onPress: (topic: string) => void }) {
+  const styles = useStyles();
+  const Color = useLegacyColors();
+  return (
+    <Pressable onPress={() => onPress(topic)} accessibilityRole="button" accessibilityLabel={`${topic}, ${count} ${count === 1 ? "guide" : "guides"}`} style={[styles.tile, { borderColor: trim }]}>
+      <View style={[styles.tileIcon, { backgroundColor: Color.surface2 }]}>
+        <Ionicons name={TOPIC_ICONS[topic] ?? "book-outline"} size={20} color={trim} />
+      </View>
+      <Text style={styles.tileTitle} numberOfLines={2}>
+        {topic}
+      </Text>
+      <Text style={styles.tileCount}>
+        {count} {count === 1 ? "guide" : "guides"}
+      </Text>
+    </Pressable>
+  );
+}
 
 export default function ResourcesGuidesScreen() {
   const styles = useStyles();
   const Color = useLegacyColors();
   const router = useRouter();
+  const { scheme } = useAppTheme();
+  const trim = scheme === "light" ? Color.accentData : Color.brand;
+  const [topic, setTopic] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
 
   const guidesQuery = useQuery({ queryKey: ["resources", "guides"], queryFn: fetchGuides, staleTime: 10 * 60_000 });
-  const guides = guidesQuery.data?.guides ?? [];
+  const guidesData = guidesQuery.data?.guides;
+  const guides = useMemo(() => guidesData ?? [], [guidesData]);
   const guidesLocked = guidesQuery.data?.locked ?? false;
+  const topics = useMemo(() => guideTopics(guides), [guides]);
+  const visible = useMemo(() => filterGuides(guides, topic, search), [guides, topic, search]);
+  const showTiles = topic === null && search.trim() === "";
   const openGuide = async (g: Guide) => {
     if (guidesLocked) return;
     const url = guideUrl(API_BASE_URL, g.path);
@@ -43,20 +79,53 @@ export default function ResourcesGuidesScreen() {
         {guidesLocked && CAN_SELL_DIGITAL_PLAN ? <Button title="See the App Subscription" onPress={() => router.push(DIGITAL_PLAN_ROUTE as never)} variant="secondary" /> : null}
         {guidesQuery.isPending ? <ActivityIndicator style={{ marginTop: Spacing.lg }} color={Color.textMuted} /> : null}
         {guidesQuery.isError ? <Text style={styles.errorText}>Could not load the guides. Pull back and try again.</Text> : null}
-        {guides.map((g) => (
-          <Pressable key={g.id} onPress={() => openGuide(g)} disabled={guidesLocked} accessibilityRole="button" accessibilityState={{ disabled: guidesLocked }} accessibilityLabel={`${g.title}. ${g.topic}. ${g.summary}${guidesLocked ? ". Not in your current plan." : ""}`} style={guidesLocked ? { opacity: 0.6 } : undefined}>
-            <Card style={styles.card}>
-              <View style={styles.top}>
-                <Text style={styles.title} numberOfLines={3}>
-                  {g.title}
-                </Text>
-                <Ionicons name={guidesLocked ? "lock-closed-outline" : "document-text-outline"} size={20} color={Color.textFaint} />
-              </View>
-              <Text style={styles.meta}>{g.summary}</Text>
-              <Text style={styles.topic}>{g.topic}</Text>
-            </Card>
-          </Pressable>
-        ))}
+        {guides.length > 0 ? (
+          <View style={styles.searchWrap}>
+            <Ionicons name="search-outline" size={18} color={Color.textFaint} />
+            <TextInput value={search} onChangeText={setSearch} placeholder="Search the guides" placeholderTextColor={Color.textFaint} style={styles.searchInput} returnKeyType="search" autoCorrect={false} accessibilityLabel="Search the guides" />
+            {search.length > 0 ? (
+              <Pressable onPress={() => setSearch("")} hitSlop={10} accessibilityRole="button" accessibilityLabel="Clear search">
+                <Ionicons name="close-circle" size={18} color={Color.textFaint} />
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+        {showTiles ? (
+          <View style={styles.tileGrid}>
+            {topics.map((t) => (
+              <TopicTile key={t.topic} topic={t.topic} count={t.count} trim={trim} onPress={setTopic} />
+            ))}
+          </View>
+        ) : (
+          <View style={styles.filterRow}>
+            <Pressable onPress={() => { setTopic(null); setSearch(""); }} style={[styles.backChip, { borderColor: trim }]} accessibilityRole="button" accessibilityLabel="Back to all topics">
+              <Ionicons name="chevron-back" size={14} color={trim} />
+              <Text style={[styles.backChipText, { color: trim }]}>All topics</Text>
+            </Pressable>
+            <Text style={styles.filterLabel} numberOfLines={1}>
+              {topic ? `${topic} (${visible.length})` : `${visible.length} ${visible.length === 1 ? "result" : "results"}`}
+            </Text>
+          </View>
+        )}
+        {!showTiles && guides.length > 0 && visible.length === 0 ? <Text style={styles.intro}>No guides match that search. Try a different word, or go back to all topics.</Text> : null}
+        {!showTiles ? (
+          <>
+        {visible.map((g) => (
+            <Pressable key={g.id} onPress={() => openGuide(g)} disabled={guidesLocked} accessibilityRole="button" accessibilityState={{ disabled: guidesLocked }} accessibilityLabel={`${g.title}. ${g.topic}. ${g.summary}${guidesLocked ? ". Not in your current plan." : ""}`} style={guidesLocked ? { opacity: 0.6 } : undefined}>
+              <Card style={styles.card}>
+                <View style={styles.top}>
+                  <Text style={styles.title} numberOfLines={3}>
+                    {g.title}
+                  </Text>
+                  <Ionicons name={guidesLocked ? "lock-closed-outline" : "document-text-outline"} size={20} color={Color.textFaint} />
+                </View>
+                <Text style={styles.meta}>{g.summary}</Text>
+                <Text style={styles.topic}>{g.topic}</Text>
+              </Card>
+            </Pressable>
+          ))}
+          </>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
@@ -76,5 +145,16 @@ const useStyles = makeLegacyStyles((Color) =>
     title: { flex: 1, fontSize: 15, fontWeight: "600", color: Color.textPrimary, lineHeight: 21 },
     meta: { fontSize: 13, color: Color.textMuted, lineHeight: 18 },
     topic: { fontSize: 12, fontWeight: "600", color: Color.gold },
+    searchWrap: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, borderWidth: 1, borderColor: Color.borderDefault, borderRadius: 12, paddingHorizontal: Spacing.md, minHeight: 44, backgroundColor: Color.surface1 },
+    searchInput: { flex: 1, fontSize: 15, color: Color.textPrimary, paddingVertical: 10 },
+    tileGrid: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.md },
+    tile: { width: "47.5%", flexGrow: 1, borderWidth: 1, borderRadius: 16, padding: Spacing.md, gap: 4, backgroundColor: Color.surface1 },
+    tileIcon: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", marginBottom: Spacing.xs },
+    tileTitle: { fontSize: 16, fontWeight: "600", color: Color.textPrimary },
+    tileCount: { fontSize: 13, color: Color.textMuted },
+    filterRow: { flexDirection: "row", alignItems: "center", gap: Spacing.md },
+    backChip: { flexDirection: "row", alignItems: "center", gap: 2, borderWidth: 1, borderRadius: 999, paddingVertical: 6, paddingHorizontal: Spacing.md },
+    backChipText: { fontSize: 13, fontWeight: "600" },
+    filterLabel: { flex: 1, fontSize: 14, fontWeight: "600", color: Color.textPrimary },
   })
 );

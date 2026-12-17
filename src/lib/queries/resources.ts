@@ -1,5 +1,5 @@
 import { apiFetch, requestAiConsent, AI_DECLINED_MESSAGE, ApiError } from "../api-client";
-import type { OverviewSource, PaperCard, PaperDetail } from "../resources-format";
+import type { Guide, OverviewSource, PaperCard, PaperDetail } from "../resources-format";
 
 // Research papers (Europe PMC, through our server). Search and abstracts are free; summaries and the overview are App Subscription features.
 
@@ -43,4 +43,10 @@ export async function overviewOfTopic(q: string): Promise<Overview> {
   const r = await withConsent(() => apiFetch<OverviewReply>("/api/mobile/resources/overview", { method: "POST", body: { q } }));
   if (!r.data.summary) throw new ApiError(502, "That overview could not be written. Try again.");
   return { summary: r.data.summary, sources: r.data.sources };
+}
+
+/** S&C's own guides. Empty for members of other gyms, so the screen simply hides the section. */
+export async function fetchGuides(): Promise<Guide[]> {
+  const r = await apiFetch<{ success: true; data: { guides: Guide[] } }>("/api/mobile/resources/guides");
+  return r.data.guides;
 }

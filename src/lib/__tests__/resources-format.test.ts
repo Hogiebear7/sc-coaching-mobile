@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { canSearch, journalLine, parseSummarySections, shortAuthors } from "../resources-format";
+import { canSearch, guideUrl, journalLine, parseSummarySections, shortAuthors } from "../resources-format";
 
 describe("shortAuthors", () => {
   it("keeps two or fewer", () => {
@@ -44,5 +44,20 @@ describe("canSearch", () => {
     expect(canSearch("ab")).toBe(false);
     expect(canSearch("  ab ")).toBe(false);
     expect(canSearch("abc")).toBe(true);
+  });
+});
+
+describe("guideUrl", () => {
+  const sig = "a".repeat(64);
+  const link = `/api/guides/energy-balance?e=1797500000000&s=${sig}`;
+  it("joins the site address and a guide link", () => {
+    expect(guideUrl("https://sandccoaching.com", link)).toBe(`https://sandccoaching.com${link}`);
+    expect(guideUrl("https://sandccoaching.com/", link)).toBe(`https://sandccoaching.com${link}`);
+  });
+  it("refuses anything that is not our own guide link", () => {
+    expect(guideUrl("https://sandccoaching.com", `https://evil.example/x.pdf`)).toBeNull();
+    expect(guideUrl("https://sandccoaching.com", `/api/guides/../secret?e=1&s=${sig}`)).toBeNull();
+    expect(guideUrl("https://sandccoaching.com", "/api/guides/energy-balance")).toBeNull();
+    expect(guideUrl("https://sandccoaching.com", `/api/other/x?e=1&s=${sig}`)).toBeNull();
   });
 });

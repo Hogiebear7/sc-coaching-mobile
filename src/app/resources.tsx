@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
 import { ActivityIndicator, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -8,11 +9,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AiSummaryCard } from "@/components/resources/AiSummaryCard";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { API_BASE_URL } from "@/constants/config";
 import { Spacing } from "@/constants/theme";
 import { hasAccess } from "@/lib/member-access";
 import { useMemberAccess } from "@/lib/queries/profile";
-import { overviewOfTopic, searchPapers, type Overview } from "@/lib/queries/resources";
-import { canSearch, journalLine, shortAuthors, type PaperCard } from "@/lib/resources-format";
+import { fetchGuides, overviewOfTopic, searchPapers, type Overview } from "@/lib/queries/resources";
+import { canSearch, guideUrl, journalLine, shortAuthors, type Guide, type PaperCard } from "@/lib/resources-format";
 import { makeLegacyStyles, useLegacyColors } from "@/lib/theme";
 import { CAN_SELL_DIGITAL_PLAN, DIGITAL_PLAN_ROUTE, notInPlanCopy } from "@/lib/upsell-config";
 
@@ -32,6 +34,13 @@ export default function ResourcesScreen() {
   const [query, setQuery] = useState("");
   const [searched, setSearched] = useState<string | null>(null);
   const [overview, setOverview] = useState<Overview | null>(null);
+
+  const guidesQuery = useQuery({ queryKey: ["resources", "guides"], queryFn: fetchGuides, staleTime: 10 * 60_000 });
+  const guides = guidesQuery.data ?? [];
+  const openGuide = async (g: Guide) => {
+    const url = guideUrl(API_BASE_URL, g.path);
+    if (url) await WebBrowser.openBrowserAsync(url);
+  };
 
   const search = useMutation({ mutationFn: (q: string) => searchPapers(q) });
   const summarise = useMutation({ mutationFn: (q: string) => overviewOfTopic(q) });
@@ -60,6 +69,28 @@ export default function ResourcesScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        {guides.length > 0 ? (
+          <>
+            <Text style={styles.sectionLabelFirst}>S&amp;C guides</Text>
+            <Text style={styles.intro}>Short, practical guides from our coaches. Tap one to read it.</Text>
+            {guides.map((g) => (
+              <Pressable key={g.id} onPress={() => openGuide(g)} accessibilityRole="button" accessibilityLabel={`${g.title}. ${g.topic}. ${g.summary}`}>
+                <Card style={styles.paperCard}>
+                  <View style={styles.paperTop}>
+                    <Text style={styles.paperTitle} numberOfLines={3}>
+                      {g.title}
+                    </Text>
+                    <Ionicons name="document-text-outline" size={20} color={Color.textFaint} />
+                  </View>
+                  <Text style={styles.paperMeta}>{g.summary}</Text>
+                  <Text style={styles.guideTopic}>{g.topic}</Text>
+                </Card>
+              </Pressable>
+            ))}
+            <Text style={styles.sectionLabel}>Research papers</Text>
+          </>
+        ) : null}
+
         <Text style={styles.intro}>Search real research on training, nutrition and recovery. Results come from PubMed, a free public library of scientific papers.</Text>
 
         <View style={styles.searchRow}>
@@ -190,6 +221,8 @@ const useStyles = makeLegacyStyles((Color) =>
     overviewTitle: { fontSize: 17, fontWeight: "600", color: Color.textPrimary },
     overviewSub: { fontSize: 14, lineHeight: 20, color: Color.textMuted },
     waiting: { fontSize: 13, color: Color.textMuted },
+    sectionLabelFirst: { fontSize: 19, fontWeight: "600", color: Color.textPrimary },
+    guideTopic: { fontSize: 12, fontWeight: "600", color: Color.gold },
     sectionLabel: { fontSize: 19, fontWeight: "600", color: Color.textPrimary, marginTop: Spacing.md },
     paperCard: { padding: Spacing.md, gap: 4 },
     paperTop: { flexDirection: "row", alignItems: "flex-start", gap: Spacing.sm },

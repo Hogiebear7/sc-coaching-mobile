@@ -48,14 +48,16 @@ describe("canSearch", () => {
 });
 
 describe("guideUrl", () => {
-  it("joins the site address and a guide path", () => {
-    expect(guideUrl("https://sandccoaching.com", "/guides/01-energy-balance.pdf")).toBe("https://sandccoaching.com/guides/01-energy-balance.pdf");
-    expect(guideUrl("https://sandccoaching.com/", "/guides/04-speed-training.pdf")).toBe("https://sandccoaching.com/guides/04-speed-training.pdf");
+  const sig = "a".repeat(64);
+  const link = `/api/guides/energy-balance?e=1797500000000&s=${sig}`;
+  it("joins the site address and a guide link", () => {
+    expect(guideUrl("https://sandccoaching.com", link)).toBe(`https://sandccoaching.com${link}`);
+    expect(guideUrl("https://sandccoaching.com/", link)).toBe(`https://sandccoaching.com${link}`);
   });
-  it("refuses anything that is not a PDF under /guides", () => {
-    expect(guideUrl("https://sandccoaching.com", "https://evil.example/x.pdf")).toBeNull();
-    expect(guideUrl("https://sandccoaching.com", "/guides/../secret.pdf")).toBeNull();
-    expect(guideUrl("https://sandccoaching.com", "/other/a.pdf")).toBeNull();
-    expect(guideUrl("https://sandccoaching.com", "/guides/a.html")).toBeNull();
+  it("refuses anything that is not our own guide link", () => {
+    expect(guideUrl("https://sandccoaching.com", `https://evil.example/x.pdf`)).toBeNull();
+    expect(guideUrl("https://sandccoaching.com", `/api/guides/../secret?e=1&s=${sig}`)).toBeNull();
+    expect(guideUrl("https://sandccoaching.com", "/api/guides/energy-balance")).toBeNull();
+    expect(guideUrl("https://sandccoaching.com", `/api/other/x?e=1&s=${sig}`)).toBeNull();
   });
 });

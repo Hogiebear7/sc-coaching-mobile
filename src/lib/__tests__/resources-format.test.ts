@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { canSearch, journalLine, parseSummarySections, shortAuthors } from "../resources-format";
+import { canSearch, guideUrl, journalLine, parseSummarySections, shortAuthors } from "../resources-format";
 
 describe("shortAuthors", () => {
   it("keeps two or fewer", () => {
@@ -44,5 +44,18 @@ describe("canSearch", () => {
     expect(canSearch("ab")).toBe(false);
     expect(canSearch("  ab ")).toBe(false);
     expect(canSearch("abc")).toBe(true);
+  });
+});
+
+describe("guideUrl", () => {
+  it("joins the site address and a guide path", () => {
+    expect(guideUrl("https://sandccoaching.com", "/guides/01-energy-balance.pdf")).toBe("https://sandccoaching.com/guides/01-energy-balance.pdf");
+    expect(guideUrl("https://sandccoaching.com/", "/guides/04-speed-training.pdf")).toBe("https://sandccoaching.com/guides/04-speed-training.pdf");
+  });
+  it("refuses anything that is not a PDF under /guides", () => {
+    expect(guideUrl("https://sandccoaching.com", "https://evil.example/x.pdf")).toBeNull();
+    expect(guideUrl("https://sandccoaching.com", "/guides/../secret.pdf")).toBeNull();
+    expect(guideUrl("https://sandccoaching.com", "/other/a.pdf")).toBeNull();
+    expect(guideUrl("https://sandccoaching.com", "/guides/a.html")).toBeNull();
   });
 });

@@ -75,3 +75,18 @@ export const RESEARCH_SEARCH_MIN_LENGTH = 3;
 export function canSearch(query: string): boolean {
   return query.trim().length >= RESEARCH_SEARCH_MIN_LENGTH;
 }
+
+export interface Guide {
+  id: string;
+  title: string;
+  topic: string;
+  summary: string;
+  /** Path of the PDF on our site, such as /guides/01-energy-balance.pdf. */
+  path: string;
+}
+
+/** The full web address of a guide. Only paths under /guides are accepted, so a bad reply from the server can never send the app somewhere else. */
+export function guideUrl(baseUrl: string, path: string): string | null {
+  if (!/^\/guides\/[A-Za-z0-9._-]+\.pdf$/.test(path)) return null;
+  return `${baseUrl.replace(/\/+$/, "")}${path}`;
+}

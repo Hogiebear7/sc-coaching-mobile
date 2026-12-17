@@ -142,19 +142,19 @@ export interface LifeStageGroup<T> {
 const STAGE_IDS: Record<LifeStageGroup<unknown>["key"], { title: string; ids: string[] }> = {
   pregnant: {
     title: "For your pregnancy",
-    ids: ["training-in-pregnancy", "pregnancy-and-heavy-lifting", "supplements-in-pregnancy", "pelvic-floor-and-training", "caffeine-and-pre-workout", "exercising-when-sick", "sleep", "return-to-exercise-after-birth"],
+    ids: ["training-in-pregnancy", "pregnancy-and-heavy-lifting", "diastasis-recti", "supplements-in-pregnancy", "pelvic-floor-and-training", "caffeine-and-pre-workout", "exercising-when-sick", "sleep", "return-to-exercise-after-birth"],
   },
   postpartum: {
     title: "For after the birth",
-    ids: ["return-to-exercise-after-birth", "c-section-recovery", "pelvic-floor-and-training", "breastfeeding-and-weight-loss", "supplements-in-pregnancy", "sleep", "low-energy-availability", "short-workouts-no-time"],
+    ids: ["return-to-exercise-after-birth", "diastasis-recti", "c-section-recovery", "pelvic-floor-and-training", "breastfeeding-and-weight-loss", "supplements-in-pregnancy", "sleep", "low-energy-availability", "short-workouts-no-time"],
   },
   menopause: {
     title: "For menopause",
-    ids: ["menopause-and-training", "hot-flushes-and-night-sweats", "menopause-hormone-therapy", "sleep-in-menopause", "midlife-weight-and-body-shape", "bone-health", "strength-training-beginners", "heart-health", "protein", "training-as-you-get-older"],
+    ids: ["menopause-and-training", "perimenopause", "hot-flushes-and-night-sweats", "menopause-hormone-therapy", "midlife-mood-and-menopause", "menopause-and-brain-health", "menopause-and-sexual-health", "midlife-joint-pain", "hiit-and-impact-training-midlife", "finding-a-menopause-informed-provider", "sleep-in-menopause", "midlife-weight-and-body-shape", "bone-health", "strength-training-beginners", "heart-health", "protein", "training-as-you-get-older"],
   },
   cycle: {
     title: "For your cycle",
-    ids: ["cycle-syncing", "period-pain-and-endometriosis", "pcos-and-training", "female-physiology", "low-energy-availability", "fuelling-female-athletes", "contraception-and-training"],
+    ids: ["cycle-syncing", "perimenopause", "period-pain-and-endometriosis", "pcos-and-training", "female-physiology", "low-energy-availability", "fuelling-female-athletes", "contraception-and-training"],
   },
 };
 

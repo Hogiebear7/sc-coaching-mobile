@@ -23,6 +23,7 @@ const GROUPS: { title: string; rows: Row[] }[] = [
       { label: "Nutrition", icon: "nutrition-outline", href: "/(tabs)/nutrition" },
       { label: "Readiness trend", icon: "pulse-outline", href: "/readiness" },
       { label: "Workout library", icon: "library-outline", href: "/workout-library" },
+      { label: "Resources", icon: "book-outline", href: "/resources" },
     ],
   },
   {

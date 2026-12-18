@@ -515,6 +515,7 @@ export default function DashboardScreen() {
               attention={data.club.needsAttention}
               onPress={() => router.push("/membership")}
             />
+            <ListRow icon="book-outline" title="Resources" detail="Guides and research" onPress={() => router.push("/resources" as never)} divider />
             <ListRow icon="chatbubble-ellipses-outline" title="Coach" detail="Message your coach" onPress={() => router.push("/messages")} divider />
             <ListRow
               icon="people-outline"

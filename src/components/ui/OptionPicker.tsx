@@ -121,7 +121,8 @@ export function OptionPicker<T extends string>({
                   const rowMid = i * STRIDE + ROW_H / 2;
                   const t = Math.max(-1, Math.min(1, (rowMid - centre) / (viewportHeight / 2)));
                   const shift = ARC_DEPTH * (1 - Math.cos((t * Math.PI) / 2));
-                  // The row's colour is solid behind the words and fades away towards the edge of the screen.
+                  // The row's colour is full behind the words and deepens into the dimmed screen's colour at the edge. Rows are solid, so nothing shows through.
+                  const edge = light ? "#2A2B2B" : "#070D19";
                   const fill = active ? (light ? "#0A1526" : "#F2F4F8") : light ? (gymColour ?? "#D4B26A") : "#2A3B5C";
                   return (
                     <Pressable
@@ -131,11 +132,11 @@ export function OptionPicker<T extends string>({
                       accessibilityState={{ selected: active }}
                       style={({ pressed }) => [
                         styles.row,
-                        { transform: [{ translateX: shift }], opacity: 1 - Math.abs(t) * 0.3 },
+                        { transform: [{ translateX: shift }] },
                         pressed && styles.pressed,
                       ]}
                     >
-                      <LinearGradient colors={[fill, fill, `${fill}00`]} locations={[0, 0.5, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} pointerEvents="none" />
+                      <LinearGradient colors={[fill, fill, edge]} locations={[0, 0.5, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} pointerEvents="none" />
                       {o.color ? <View style={[styles.dot, { backgroundColor: o.color }]} /> : null}
                       <View style={styles.rowText}>
                         <Text style={[styles.rowLabel, light && !gymColour && styles.rowLabelOnGold, active && (light ? styles.rowLabelActiveLight : styles.rowLabelActive)]} numberOfLines={1}>{o.label}</Text>

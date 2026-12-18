@@ -1,21 +1,19 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useCallback, useMemo, useState } from "react";
-import { LayoutAnimation, PanResponder, Platform, Pressable, StyleSheet, Text, UIManager, View } from "react-native";
+import { useLayoutEffect, useMemo, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 
 import { AppRadius } from "@/constants/theme";
+import { isoDate, monthRows, rowOf, weekMiddle } from "@/lib/calendar-grid";
 import { selectionFeedback } from "@/lib/haptics";
 import type { DayKind, DaySymbol } from "@/lib/day-kinds";
 import { makeStyles, useAppTheme } from "@/lib/theme";
 
-if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) UIManager.setLayoutAnimationEnabledExperimental(true);
-
-// One soft ease for opening, closing and paging, so the rows glide instead of jumping.
-const GLIDE = {
-  duration: 280,
-  create: { type: LayoutAnimation.Types.easeOut, property: LayoutAnimation.Properties.opacity },
-  update: { type: LayoutAnimation.Types.easeInEaseOut },
-  delete: { type: LayoutAnimation.Types.easeOut, property: LayoutAnimation.Properties.opacity },
-};
+// Every row is this tall, so the calendar can be sized and slid without measuring.
+const ROW = 63;
+const SPRING = { damping: 24, stiffness: 230, mass: 0.7, overshootClamping: true };
 
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 
@@ -41,23 +39,20 @@ const LABEL: Record<DayKind, string> = {
   other: "other training",
 };
 
-function iso(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
 function parse(dateISO: string): Date {
   return new Date(`${dateISO}T00:00:00`);
 }
 
-function mondayOf(d: Date): Date {
-  const out = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  out.setDate(out.getDate() - ((out.getDay() + 6) % 7));
-  return out;
+/** A day from the neighbouring month: full strength in the week view, faded as the month opens. */
+function Fade({ outside, open, children }: { outside: boolean; open: SharedValue<number>; children: React.ReactNode }) {
+  const style = useAnimatedStyle(() => ({ opacity: outside ? 1 - 0.65 * open.get() : 1 }));
+  return <Animated.View style={style}>{children}</Animated.View>;
 }
 
 /**
  * The Train calendar: this week as a row of days, with a symbol on each day you trained (filled) or plan to train (outline).
- * Pull the handle down, or tap it, to open the whole month; the arrows then move a month at a time.
+ * Drag it down, or tap the handle, to open the whole month; the arrows then move a month at a time.
+ * The month is always laid out: opening only changes how much of it shows, so it follows the finger with nothing re-drawn mid-drag.
  */
 export function TrainingCalendar({
   selectedDate,
@@ -73,57 +68,76 @@ export function TrainingCalendar({
   const styles = useStyles();
   const { colors } = useAppTheme();
   const [expanded, setExpanded] = useState(false);
-  // The first day of what is on show: a Monday in the week view, the 1st in the month view.
-  const [anchor, setAnchor] = useState(() => mondayOf(parse(selectedDate)));
+  // A day in what is on show. In the week view it is that week's Thursday, so the title and the month grid agree.
+  const [anchor, setAnchor] = useState(() => weekMiddle(parse(selectedDate)));
+  const rows = useMemo(() => monthRows(anchor), [anchor]);
+  const activeRow = rowOf(rows, anchor);
 
-  const toggle = useCallback(
-    (next: boolean) => {
-      selectionFeedback();
-      LayoutAnimation.configureNext(GLIDE);
-      setExpanded(next);
-      const base = parse(selectedDate);
-      setAnchor(next ? new Date(base.getFullYear(), base.getMonth(), 1) : mondayOf(base));
-    },
-    [selectedDate],
-  );
+  // 0 = one week, 1 = whole month.
+  const open = useSharedValue(0);
+  const startOpen = useSharedValue(0);
+  const row = useSharedValue(activeRow);
+  const count = useSharedValue(rows.length);
+  useLayoutEffect(() => {
+    row.set(activeRow);
+    count.set(withTiming(rows.length, { duration: 180 }));
+  }, [activeRow, rows.length, row, count]);
 
-  const pan = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dy) > 6,
-        onPanResponderRelease: (_e, g) => {
-          if (g.dy > 18 && !expanded) toggle(true);
-          else if (g.dy < -18 && expanded) toggle(false);
-          else if (Math.abs(g.dy) <= 6) toggle(!expanded);
-        },
-      }),
-    [expanded, toggle],
-  );
+  const clip = useAnimatedStyle(() => ({ height: ROW + (count.get() - 1) * ROW * open.get() }));
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateY: -row.get() * ROW * (1 - open.get()) }] }));
+
+  // Before the month closes, choose the week it will close onto: the selected day's, if it is in the month on show.
+  function aimAtSelected() {
+    const sel = parse(selectedDate);
+    const mid = weekMiddle(sel);
+    if (sel.getMonth() === anchor.getMonth() && mid.getMonth() === anchor.getMonth() && mid.getFullYear() === anchor.getFullYear()) setAnchor(sel);
+  }
+
+  function settled(next: boolean) {
+    selectionFeedback();
+    if (!next) setAnchor((a) => weekMiddle(a));
+    setExpanded(next);
+  }
+
+  function toggle() {
+    if (expanded) aimAtSelected();
+    open.set(withSpring(expanded ? 0 : 1, SPRING));
+    settled(!expanded);
+  }
+
+  // Only the useful direction is claimed (down to open, up to close), so the page still scrolls the other way.
+  const pan = Gesture.Pan()
+    .activeOffsetY(expanded ? -6 : 6)
+    .failOffsetX([-24, 24])
+    .onStart(() => {
+      startOpen.set(open.get());
+      if (expanded) scheduleOnRN(aimAtSelected);
+    })
+    .onUpdate((e) => {
+      const travel = Math.max(1, (count.get() - 1) * ROW);
+      open.set(Math.min(1, Math.max(0, startOpen.get() + e.translationY / travel)));
+    })
+    .onEnd((e) => {
+      // A flick decides it; otherwise whichever end is nearer.
+      const next = Math.abs(e.velocityY) > 250 ? e.velocityY > 0 : open.get() > 0.5;
+      const travel = Math.max(1, (count.get() - 1) * ROW);
+      open.set(withSpring(next ? 1 : 0, { ...SPRING, velocity: e.velocityY / travel }));
+      if (next !== expanded) scheduleOnRN(settled, next);
+    });
 
   function step(dir: -1 | 1) {
     selectionFeedback();
-    LayoutAnimation.configureNext(GLIDE);
-    setAnchor((a) => (expanded ? new Date(a.getFullYear(), a.getMonth() + dir, 1) : new Date(a.getFullYear(), a.getMonth(), a.getDate() + dir * 7)));
+    setAnchor((a) => {
+      if (!expanded) return new Date(a.getFullYear(), a.getMonth(), a.getDate() + dir * 7);
+      // The 4th: its week always belongs to this month, so closing never jumps to the month before.
+      return new Date(a.getFullYear(), a.getMonth() + dir, 4);
+    });
   }
 
-  const days = useMemo(() => {
-    if (!expanded) return Array.from({ length: 7 }, (_, i) => new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() + i));
-    const first = mondayOf(new Date(anchor.getFullYear(), anchor.getMonth(), 1));
-    const last = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0);
-    const count = Math.ceil((Math.round((last.getTime() - first.getTime()) / 86_400_000) + 1) / 7) * 7;
-    return Array.from({ length: count }, (_, i) => new Date(first.getFullYear(), first.getMonth(), first.getDate() + i));
-  }, [anchor, expanded]);
-
-  // The month name follows the middle of the week on show, so a week that spans two months is named for the one most of it is in.
-  const titleDate = expanded ? anchor : new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() + 3);
-  const title = titleDate.toLocaleDateString(undefined, { month: "long", year: "numeric" });
-
-  const rows: Date[][] = [];
-  for (let i = 0; i < days.length; i += 7) rows.push(days.slice(i, i + 7));
+  const title = anchor.toLocaleDateString(undefined, { month: "long", year: "numeric" });
 
   return (
-    <View>
+    <GestureHandlerRootView style={styles.root}>
       <View style={styles.header}>
         <Pressable onPress={() => step(-1)} hitSlop={12} style={styles.nav} accessibilityRole="button" accessibilityLabel={expanded ? "Previous month" : "Previous week"}>
           <Ionicons name="chevron-back" size={20} color={colors.text} />
@@ -144,46 +158,55 @@ export function TrainingCalendar({
         ))}
       </View>
 
-      {rows.map((row, r) => (
-        <View key={r} style={styles.row}>
-          {row.map((d) => {
-            const date = iso(d);
-            const sym = symbolFor(date);
-            const isSelected = date === selectedDate;
-            const isToday = date === today;
-            const outside = expanded && d.getMonth() !== anchor.getMonth();
-            return (
-              <Pressable
-                key={date}
-                style={styles.cell}
-                onPress={() => {
-                  if (!isSelected) selectionFeedback();
-                  onSelect(date);
-                }}
-                accessibilityRole="button"
-                accessibilityState={{ selected: isSelected }}
-                accessibilityLabel={`${d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}${
-                  sym ? `, ${sym.done ? "done" : "planned"}: ${LABEL[sym.kind]}` : ""
-                }`}
-              >
-                <View style={[styles.circle, isToday && styles.circleToday, isSelected && styles.circleSelected, outside && styles.dim]}>
-                  <Text style={[styles.day, isSelected && styles.dayOn]}>{d.getDate()}</Text>
-                </View>
-                <View style={styles.badgeSlot}>
-                  {sym ? (
-                    <Ionicons name={sym.done ? ICON[sym.kind] : (`${ICON[sym.kind]}-outline` as keyof typeof Ionicons.glyphMap)} size={16} color={sym.done ? colors.success : colors.textMuted} />
-                  ) : null}
-                </View>
-              </Pressable>
-            );
-          })}
+      <GestureDetector gesture={pan}>
+        <View collapsable={false}>
+          <Animated.View style={[styles.clip, clip]}>
+            <Animated.View style={slide}>
+          {rows.map((week, r) => (
+            <View key={r} style={styles.row} importantForAccessibility={!expanded && r !== activeRow ? "no-hide-descendants" : "auto"} accessibilityElementsHidden={!expanded && r !== activeRow}>
+              {week.map((d) => {
+                const date = isoDate(d);
+                const sym = symbolFor(date);
+                const isSelected = date === selectedDate;
+                const isToday = date === today;
+                const outside = d.getMonth() !== anchor.getMonth();
+                return (
+                  <Pressable
+                    key={date}
+                    style={styles.cell}
+                    onPress={() => {
+                      if (!isSelected) selectionFeedback();
+                      onSelect(date);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isSelected }}
+                    accessibilityLabel={`${d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}${
+                      sym ? `, ${sym.done ? "done" : "planned"}: ${LABEL[sym.kind]}` : ""
+                    }`}
+                  >
+                    <Fade outside={outside} open={open}>
+                      <View style={[styles.circle, isToday && styles.circleToday, isSelected && styles.circleSelected]}>
+                        <Text style={[styles.day, isSelected && styles.dayOn]}>{d.getDate()}</Text>
+                      </View>
+                    </Fade>
+                    <View style={styles.badgeSlot}>
+                      {sym ? (
+                        <Ionicons name={sym.done ? ICON[sym.kind] : (`${ICON[sym.kind]}-outline` as keyof typeof Ionicons.glyphMap)} size={16} color={sym.done ? colors.success : colors.textMuted} />
+                      ) : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ))}
+            </Animated.View>
+          </Animated.View>
+          <Pressable onPress={toggle} style={styles.handleArea} accessibilityRole="button" accessibilityLabel={expanded ? "Show this week only" : "Show the whole month"}>
+            <View style={styles.handle} />
+          </Pressable>
         </View>
-      ))}
-
-      <View {...pan.panHandlers} style={styles.handleArea} accessible accessibilityRole="button" accessibilityLabel={expanded ? "Show this week only" : "Show the whole month"}>
-        <View style={styles.handle} />
-      </View>
-    </View>
+      </GestureDetector>
+    </GestureHandlerRootView>
   );
 }
 
@@ -194,12 +217,13 @@ const useStyles = makeStyles((c) =>
     title: { fontSize: 16, fontWeight: "700", color: c.text },
     weekdayRow: { flexDirection: "row", marginBottom: 2 },
     weekday: { flex: 1, textAlign: "center", fontSize: 12, fontWeight: "600", color: c.textMuted },
-    row: { flexDirection: "row" },
+    root: { width: "100%" },
+    clip: { overflow: "hidden" },
+    row: { flexDirection: "row", height: ROW },
     cell: { flex: 1, alignItems: "center", paddingVertical: 3 },
     circle: { width: 38, height: 38, borderRadius: AppRadius.control + 12, borderWidth: 1.5, borderColor: c.hairline, alignItems: "center", justifyContent: "center" },
     circleToday: { borderColor: c.text },
     circleSelected: { borderColor: c.primary, backgroundColor: c.primary },
-    dim: { opacity: 0.35 },
     day: { fontSize: 15, fontWeight: "600", color: c.text, fontVariant: ["tabular-nums"] },
     dayOn: { color: c.onPrimary },
     badgeSlot: { height: 18, marginTop: 1, alignItems: "center", justifyContent: "center" },

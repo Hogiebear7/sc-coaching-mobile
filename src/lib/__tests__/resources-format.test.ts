@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { canSearch, guideUrl, journalLine, parseSummarySections, shortAuthors, guideTopics, filterGuides, lifeStageGroups } from "../resources-format";
+import { canSearch, guideUrl, journalLine, parseSummarySections, shortAuthors, guideSubgroups, guideTopics, filterGuides, lifeStageGroups } from "../resources-format";
 
 describe("shortAuthors", () => {
   it("keeps two or fewer", () => {
@@ -114,5 +114,14 @@ describe("lifeStageGroups", () => {
   });
   it("returns nothing for a stage whose guides are not in the list", () => {
     expect(lifeStageGroups({ ...none, postpartum: true }, [{ id: "other" }])).toEqual([]);
+  });
+});
+
+describe("guideSubgroups", () => {
+  it("counts sub-categories in the server's order and ignores guides without one", () => {
+    expect(guideSubgroups([{ group: "B", groupOrder: 1 }, { group: "A", groupOrder: 0 }, { group: "B", groupOrder: 1 }, {}])).toEqual([
+      { group: "A", count: 1 },
+      { group: "B", count: 2 },
+    ]);
   });
 });

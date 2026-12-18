@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { canSearch, guideUrl, journalLine, parseSummarySections, shortAuthors } from "../resources-format";
+import { canSearch, guideUrl, journalLine, parseSummarySections, shortAuthors, guideTopics, filterGuides } from "../resources-format";
 
 describe("shortAuthors", () => {
   it("keeps two or fewer", () => {
@@ -62,5 +62,35 @@ describe("guideUrl", () => {
     expect(guideUrl("https://sandccoaching.com", `/api/guides/../secret?e=1&s=${sig}`)).toBeNull();
     expect(guideUrl("https://sandccoaching.com", "/api/guides/energy-balance")).toBeNull();
     expect(guideUrl("https://sandccoaching.com", `/api/other/x?e=1&s=${sig}`)).toBeNull();
+  });
+});
+
+describe("guideTopics and filterGuides", () => {
+  const guides = [
+    { id: "a", topic: "Nutrition", title: "Protein: how much", summary: "Daily targets and plant protein" },
+    { id: "b", topic: "Training", title: "Power training", summary: "Jumps and throws" },
+    { id: "c", topic: "Nutrition", title: "Carbohydrates", summary: "Fuel for training" },
+    { id: "d", topic: "Women's health", title: "Menopause", summary: "Strength and bone" },
+    { id: "e", topic: "Zzz other", title: "Other", summary: "x" },
+  ];
+  it("counts topics in a steady order, unknown topics last", () => {
+    expect(guideTopics(guides)).toEqual([
+      { topic: "Training", count: 1 },
+      { topic: "Nutrition", count: 2 },
+      { topic: "Women's health", count: 1 },
+      { topic: "Zzz other", count: 1 },
+    ]);
+  });
+  it("filters by topic", () => {
+    expect(filterGuides(guides, "Nutrition", "").map((g) => g.id)).toEqual(["a", "c"]);
+  });
+  it("searches title and summary, all words, ignoring case", () => {
+    expect(filterGuides(guides, null, "PLANT protein").map((g) => g.id)).toEqual(["a"]);
+    expect(filterGuides(guides, null, "training").map((g) => g.id)).toEqual(["b", "c"]);
+    expect(filterGuides(guides, "Training", "training").map((g) => g.id)).toEqual(["b"]);
+  });
+  it("returns everything for an empty search and nothing for no match", () => {
+    expect(filterGuides(guides, null, "  ")).toHaveLength(5);
+    expect(filterGuides(guides, null, "zebra")).toEqual([]);
   });
 });

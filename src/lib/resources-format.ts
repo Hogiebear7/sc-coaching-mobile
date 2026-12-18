@@ -91,3 +91,35 @@ export function guideUrl(baseUrl: string, path: string | null): string | null {
   if (!/^\/api\/guides\/[a-z0-9-]+\?e=\d{1,15}&s=[0-9a-f]{64}$/.test(path)) return null;
   return `${baseUrl.replace(/\/+$/, "")}${path}`;
 }
+
+/** The order topics appear in the guides hub. Any topic not listed here goes after these, alphabetically. */
+const TOPIC_ORDER = ["Training", "Nutrition", "Recovery", "Mindset", "Women's health"];
+
+export interface GuideTopic {
+  topic: string;
+  count: number;
+}
+
+/** The topics that have guides, with how many each, in a steady order for the hub tiles. */
+export function guideTopics(guides: readonly Pick<Guide, "topic">[]): GuideTopic[] {
+  const counts = new Map<string, number>();
+  for (const g of guides) counts.set(g.topic, (counts.get(g.topic) ?? 0) + 1);
+  const rank = (t: string) => {
+    const i = TOPIC_ORDER.indexOf(t);
+    return i === -1 ? TOPIC_ORDER.length : i;
+  };
+  return [...counts.entries()]
+    .map(([topic, count]) => ({ topic, count }))
+    .sort((a, b) => rank(a.topic) - rank(b.topic) || a.topic.localeCompare(b.topic));
+}
+
+/** Guides in one topic (or all topics when topic is null), narrowed by a search of the title and summary. */
+export function filterGuides<T extends Pick<Guide, "topic" | "title" | "summary">>(guides: readonly T[], topic: string | null, query: string): T[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  return guides.filter((g) => {
+    if (topic && g.topic !== topic) return false;
+    if (words.length === 0) return true;
+    const hay = `${g.title} ${g.summary}`.toLowerCase();
+    return words.every((w) => hay.includes(w));
+  });
+}

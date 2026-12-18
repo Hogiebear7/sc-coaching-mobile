@@ -154,7 +154,7 @@ const STAGE_IDS: Record<LifeStageGroup<unknown>["key"], { title: string; ids: st
   },
   cycle: {
     title: "For your cycle",
-    ids: ["cycle-syncing", "perimenopause", "period-pain-and-endometriosis", "pcos-and-training", "female-physiology", "low-energy-availability", "fuelling-female-athletes", "contraception-and-training"],
+    ids: ["cycle-syncing", "perimenopause", "period-pain-and-endometriosis", "pcos-and-training", "female-physiology", "low-energy-availability", "fuelling-female-athletes", "heavy-periods-and-iron", "fertility-and-training", "contraception-and-training"],
   },
 };
 

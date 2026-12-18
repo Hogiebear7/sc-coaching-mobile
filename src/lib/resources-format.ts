@@ -81,6 +81,9 @@ export interface Guide {
   title: string;
   topic: string;
   summary: string;
+  /** Sub-category inside the topic. Missing from an older server, in which case no sub-filters show. */
+  group?: string;
+  groupOrder?: number;
   /** A short-lived link on our site, such as /api/guides/energy-balance?e=1797500000000&s=<64 hex>. Null when the member's plan does not include the guides. */
   path: string | null;
 }
@@ -111,6 +114,18 @@ export function guideTopics(guides: readonly Pick<Guide, "topic">[]): GuideTopic
   return [...counts.entries()]
     .map(([topic, count]) => ({ topic, count }))
     .sort((a, b) => rank(a.topic) - rank(b.topic) || a.topic.localeCompare(b.topic));
+}
+
+/** The sub-categories present in a list of guides, in the server's order. */
+export function guideSubgroups(guides: readonly Pick<Guide, "group" | "groupOrder">[]): { group: string; count: number }[] {
+  const found = new Map<string, { count: number; order: number }>();
+  for (const g of guides) {
+    if (!g.group) continue;
+    const cur = found.get(g.group);
+    if (cur) cur.count += 1;
+    else found.set(g.group, { count: 1, order: g.groupOrder ?? Number.MAX_SAFE_INTEGER });
+  }
+  return [...found.entries()].sort((a, b) => a[1].order - b[1].order || a[0].localeCompare(b[0])).map(([group, v]) => ({ group, count: v.count }));
 }
 
 /** Guides in one topic (or all topics when topic is null), narrowed by a search of the title and summary. */

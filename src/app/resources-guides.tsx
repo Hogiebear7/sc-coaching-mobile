@@ -1,8 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
-import { useRouter } from "expo-router";
+import { Stack, useRouter } from "expo-router";
+import { usePreventRemove } from "expo-router/react-navigation";
 import * as WebBrowser from "expo-web-browser";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -14,7 +15,7 @@ import { useCycleData } from "@/lib/queries/cycle";
 import { usePregnancyData } from "@/lib/queries/pregnancy";
 import { useProfile } from "@/lib/queries/profile";
 import { fetchGuides } from "@/lib/queries/resources";
-import { filterGuides, guideTopics, guideUrl, lifeStageGroups, type Guide } from "@/lib/resources-format";
+import { filterGuides, guideSubgroups, guideTopics, guideUrl, lifeStageGroups, type Guide } from "@/lib/resources-format";
 import { makeLegacyStyles, useAppTheme, useLegacyColors } from "@/lib/theme";
 import { CAN_SELL_DIGITAL_PLAN, DIGITAL_PLAN_ROUTE, notInPlanCopy } from "@/lib/upsell-config";
 
@@ -53,6 +54,7 @@ export default function ResourcesGuidesScreen() {
   const trim = scheme === "light" ? Color.accentData : Color.brand;
   const [topic, setTopic] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [subgroup, setSubgroup] = useState<string | null>(null);
 
   const guidesQuery = useQuery({ queryKey: ["resources", "guides"], queryFn: fetchGuides, staleTime: 10 * 60_000 });
   const guidesData = guidesQuery.data?.guides;
@@ -61,6 +63,23 @@ export default function ResourcesGuidesScreen() {
   const topics = useMemo(() => guideTopics(guides), [guides]);
   const visible = useMemo(() => filterGuides(guides, topic, search), [guides, topic, search]);
   const showTiles = topic === null && search.trim() === "";
+  // Inside a topic (or a search), Back returns to the topic tiles first: header arrow, Android back button and swipe alike.
+  const showAllTopics = () => {
+    setTopic(null);
+    setSubgroup(null);
+    setSearch("");
+  };
+  usePreventRemove(!showTiles, showAllTopics);
+  const subgroups = useMemo(() => (topic ? guideSubgroups(visible) : []), [topic, visible]);
+  const activeGroup = subgroups.some((s) => s.group === subgroup) ? subgroup : null;
+  // With "All" picked the list is ordered and headed by sub-category; a chip narrows it to one.
+  const sections = useMemo(
+    () =>
+      subgroups.length > 1
+        ? subgroups.filter((s) => activeGroup === null || s.group === activeGroup).map((s) => ({ title: s.group as string | null, guides: visible.filter((g) => g.group === s.group) }))
+        : [{ title: null, guides: visible }],
+    [subgroups, activeGroup, visible],
+  );
   // Guides picked for the member's stage of life, from settings they already control. Nothing new is stored. Reads are skipped when cycle features are not available to them.
   const { data: profile } = useProfile();
   const stageEligible = profile?.cycleTrackingEligible ?? false;
@@ -88,8 +107,9 @@ export default function ResourcesGuidesScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
+      <Stack.Screen options={{ gestureEnabled: showTiles }} />
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={12} style={styles.backButton} accessibilityRole="button" accessibilityLabel="Back">
+        <Pressable onPress={() => (showTiles ? router.back() : showAllTopics())} hitSlop={12} style={styles.backButton} accessibilityRole="button" accessibilityLabel="Back">
           <Ionicons name="chevron-back" size={26} color={Color.textPrimary} />
         </Pressable>
         <Text style={styles.headerTitle}>S&amp;C guides</Text>
@@ -137,12 +157,12 @@ export default function ResourcesGuidesScreen() {
         {showTiles ? (
           <View style={styles.tileGrid}>
             {topics.map((t) => (
-              <TopicTile key={t.topic} topic={t.topic} count={t.count} trim={trim} onPress={setTopic} />
+              <TopicTile key={t.topic} topic={t.topic} count={t.count} trim={trim} onPress={(next) => { setSubgroup(null); setTopic(next); }} />
             ))}
           </View>
         ) : (
           <View style={styles.filterRow}>
-            <Pressable onPress={() => { setTopic(null); setSearch(""); }} style={[styles.backChip, { borderColor: trim }]} accessibilityRole="button" accessibilityLabel="Back to all topics">
+            <Pressable onPress={showAllTopics} style={[styles.backChip, { borderColor: trim }]} accessibilityRole="button" accessibilityLabel="Back to all topics">
               <Ionicons name="chevron-back" size={14} color={trim} />
               <Text style={[styles.backChipText, { color: trim }]}>All topics</Text>
             </Pressable>
@@ -152,24 +172,48 @@ export default function ResourcesGuidesScreen() {
           </View>
         )}
         {!showTiles && guides.length > 0 && visible.length === 0 ? <Text style={styles.intro}>No guides match that search. Try a different word, or go back to all topics.</Text> : null}
-        {!showTiles ? (
-          <>
-        {visible.map((g) => (
-            <Pressable key={g.id} onPress={() => openGuide(g)} disabled={guidesLocked} accessibilityRole="button" accessibilityState={{ disabled: guidesLocked }} accessibilityLabel={`${g.title}. ${g.topic}. ${g.summary}${guidesLocked ? ". Not in your current plan." : ""}`} style={guidesLocked ? { opacity: 0.6 } : undefined}>
-              <Card style={styles.card}>
-                <View style={styles.top}>
-                  <Text style={styles.title} numberOfLines={3}>
-                    {g.title}
+        {!showTiles && subgroups.length > 1 ? (
+          <View style={styles.chipRow}>
+            {[{ group: null as string | null, count: visible.length }, ...subgroups].map((s) => {
+              const on = s.group === activeGroup;
+              return (
+                <Pressable key={s.group ?? "all"} onPress={() => setSubgroup(s.group)} style={[styles.chip, { borderColor: on ? trim : Color.borderDefault }, on ? { backgroundColor: trim } : undefined]} accessibilityRole="button" accessibilityState={{ selected: on }}>
+                  <Text style={[styles.chipText, on ? { color: Color.bg0 } : undefined]}>
+                    {s.group ?? "All"} ({s.count})
                   </Text>
-                  <Ionicons name={guidesLocked ? "lock-closed-outline" : "document-text-outline"} size={20} color={Color.textFaint} />
-                </View>
-                <Text style={styles.meta}>{g.summary}</Text>
-                <Text style={styles.topic}>{g.topic}</Text>
-              </Card>
-            </Pressable>
-          ))}
-          </>
+                </Pressable>
+              );
+            })}
+          </View>
         ) : null}
+        {!showTiles
+          ? sections.map((section) => (
+              <View key={section.title ?? "all"}>
+                {section.title ? (
+                  <Text style={[styles.sectionTitle, { color: trim }]} accessibilityRole="header">
+                    {section.title}
+                  </Text>
+                ) : null}
+                {section.guides.map((g, i) => (
+                  <Fragment key={g.id}>
+                    {i > 0 ? <View style={[styles.divider, { backgroundColor: Color.borderDefault }]} /> : null}
+                    <Pressable onPress={() => openGuide(g)} disabled={guidesLocked} accessibilityRole="button" accessibilityState={{ disabled: guidesLocked }} accessibilityLabel={`${g.title}. ${g.topic}. ${g.summary}${guidesLocked ? ". Not in your current plan." : ""}`} style={guidesLocked ? { opacity: 0.6 } : undefined}>
+                      <Card style={styles.card}>
+                        <View style={styles.top}>
+                          <Text style={styles.title} numberOfLines={3}>
+                            {g.title}
+                          </Text>
+                          <Ionicons name={guidesLocked ? "lock-closed-outline" : "document-text-outline"} size={20} color={Color.textFaint} />
+                        </View>
+                        <Text style={styles.meta}>{g.summary}</Text>
+                        <Text style={styles.topic}>{g.topic}</Text>
+                      </Card>
+                    </Pressable>
+                  </Fragment>
+                ))}
+              </View>
+            ))
+          : null}
       </ScrollView>
     </SafeAreaView>
   );
@@ -191,6 +235,11 @@ const useStyles = makeLegacyStyles((Color) =>
     scroll: { padding: Spacing.lg, paddingBottom: Spacing.xxl, gap: Spacing.md },
     intro: { fontSize: 14, lineHeight: 20, color: Color.textMuted },
     errorText: { fontSize: 14, color: Color.danger, lineHeight: 20 },
+    chipRow: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
+    chip: { minHeight: 36, justifyContent: "center", borderWidth: 1, borderRadius: 999, paddingHorizontal: Spacing.md },
+    chipText: { fontSize: 13, fontWeight: "600", color: Color.textPrimary },
+    sectionTitle: { fontSize: 15, fontWeight: "700", marginBottom: Spacing.sm },
+    divider: { height: 1, marginVertical: Spacing.md, marginHorizontal: Spacing.sm },
     card: { padding: Spacing.md, gap: 4 },
     top: { flexDirection: "row", alignItems: "flex-start", gap: Spacing.sm },
     title: { flex: 1, fontSize: 15, fontWeight: "600", color: Color.textPrimary, lineHeight: 21 },

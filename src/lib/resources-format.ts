@@ -123,3 +123,53 @@ export function filterGuides<T extends Pick<Guide, "topic" | "title" | "summary"
     return words.every((w) => hay.includes(w));
   });
 }
+
+/** Which life stages the member has told the app about, from settings they already control (pregnancy, menopause support, cycle tracking). Never stored anywhere new. */
+export interface LifeStageFlags {
+  pregnant: boolean;
+  postpartum: boolean;
+  menopause: boolean;
+  cycle: boolean;
+}
+
+export interface LifeStageGroup<T> {
+  key: "pregnant" | "postpartum" | "menopause" | "cycle";
+  title: string;
+  guides: T[];
+}
+
+// Guide ids as they are in lib/guides.ts on the server. Order is the order shown. Owner idea 2026-12-17.
+const STAGE_IDS: Record<LifeStageGroup<unknown>["key"], { title: string; ids: string[] }> = {
+  pregnant: {
+    title: "For your pregnancy",
+    ids: ["training-in-pregnancy", "pregnancy-and-heavy-lifting", "pelvic-floor-in-pregnancy", "diastasis-recti", "supplements-in-pregnancy", "pelvic-floor-and-training", "caffeine-and-pre-workout", "exercising-when-sick", "sleep", "return-to-exercise-after-birth"],
+  },
+  postpartum: {
+    title: "For after the birth",
+    ids: ["return-to-exercise-after-birth", "pelvic-floor-after-birth", "returning-to-running-after-birth", "prolapse-and-training", "sports-bras-and-breast-health", "diastasis-recti", "c-section-recovery", "pelvic-floor-and-training", "breastfeeding-and-weight-loss", "supplements-in-pregnancy", "sleep", "low-energy-availability", "short-workouts-no-time"],
+  },
+  menopause: {
+    title: "For menopause",
+    ids: ["menopause-and-training", "perimenopause", "your-hormones-in-the-menopause-transition", "menopause-strength-programme", "prolapse-and-training", "heavy-periods-and-iron", "menopause-or-ageing", "eating-for-menopause", "pelvic-floor-in-menopause", "recovery-at-midlife", "testosterone-and-menopause", "cortisol-stress-and-menopause", "gut-health-at-midlife", "hydration-at-midlife", "hot-flushes-and-night-sweats", "menopause-hormone-therapy", "midlife-mood-and-menopause", "menopause-and-brain-health", "menopause-and-sexual-health", "midlife-joint-pain", "grip-strength-and-healthy-ageing", "outer-hip-pain", "balance-and-preventing-falls", "hiit-and-impact-training-midlife", "finding-a-menopause-informed-provider", "sleep-in-menopause", "midlife-weight-and-body-shape", "bone-health", "strength-training-beginners", "heart-health", "protein", "plant-protein-for-women", "training-as-you-get-older"],
+  },
+  cycle: {
+    title: "For your cycle",
+    ids: ["cycle-syncing", "perimenopause", "period-pain-and-endometriosis", "pcos-and-training", "female-physiology", "low-energy-availability", "fuelling-female-athletes", "heavy-periods-and-iron", "fertility-and-training", "contraception-and-training"],
+  },
+};
+
+/** The guides to highlight for each stage that applies, keeping only ids the member's list actually has. While pregnant, the cycle group is left out (pregnancy pauses cycles). */
+export function lifeStageGroups<T extends Pick<Guide, "id">>(flags: LifeStageFlags, guides: readonly T[]): LifeStageGroup<T>[] {
+  const byId = new Map(guides.map((g) => [g.id, g] as const));
+  const keys: LifeStageGroup<T>["key"][] = [];
+  if (flags.pregnant) keys.push("pregnant");
+  else if (flags.postpartum) keys.push("postpartum");
+  if (flags.menopause) keys.push("menopause");
+  if (flags.cycle && !flags.pregnant && !flags.postpartum) keys.push("cycle");
+  const groups: LifeStageGroup<T>[] = [];
+  for (const key of keys) {
+    const picked = STAGE_IDS[key].ids.map((id) => byId.get(id)).filter((g): g is T => g !== undefined);
+    if (picked.length > 0) groups.push({ key, title: STAGE_IDS[key].title, guides: picked });
+  }
+  return groups;
+}

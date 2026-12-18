@@ -146,11 +146,11 @@ const STAGE_IDS: Record<LifeStageGroup<unknown>["key"], { title: string; ids: st
   },
   postpartum: {
     title: "For after the birth",
-    ids: ["return-to-exercise-after-birth", "pelvic-floor-after-birth", "diastasis-recti", "c-section-recovery", "pelvic-floor-and-training", "breastfeeding-and-weight-loss", "supplements-in-pregnancy", "sleep", "low-energy-availability", "short-workouts-no-time"],
+    ids: ["return-to-exercise-after-birth", "pelvic-floor-after-birth", "returning-to-running-after-birth", "prolapse-and-training", "sports-bras-and-breast-health", "diastasis-recti", "c-section-recovery", "pelvic-floor-and-training", "breastfeeding-and-weight-loss", "supplements-in-pregnancy", "sleep", "low-energy-availability", "short-workouts-no-time"],
   },
   menopause: {
     title: "For menopause",
-    ids: ["menopause-and-training", "perimenopause", "your-hormones-in-the-menopause-transition", "heavy-periods-and-iron", "menopause-or-ageing", "eating-for-menopause", "pelvic-floor-in-menopause", "recovery-at-midlife", "testosterone-and-menopause", "cortisol-stress-and-menopause", "gut-health-at-midlife", "hydration-at-midlife", "hot-flushes-and-night-sweats", "menopause-hormone-therapy", "midlife-mood-and-menopause", "menopause-and-brain-health", "menopause-and-sexual-health", "midlife-joint-pain", "grip-strength-and-healthy-ageing", "outer-hip-pain", "balance-and-preventing-falls", "hiit-and-impact-training-midlife", "finding-a-menopause-informed-provider", "sleep-in-menopause", "midlife-weight-and-body-shape", "bone-health", "strength-training-beginners", "heart-health", "protein", "plant-protein-for-women", "training-as-you-get-older"],
+    ids: ["menopause-and-training", "perimenopause", "your-hormones-in-the-menopause-transition", "menopause-strength-programme", "prolapse-and-training", "heavy-periods-and-iron", "menopause-or-ageing", "eating-for-menopause", "pelvic-floor-in-menopause", "recovery-at-midlife", "testosterone-and-menopause", "cortisol-stress-and-menopause", "gut-health-at-midlife", "hydration-at-midlife", "hot-flushes-and-night-sweats", "menopause-hormone-therapy", "midlife-mood-and-menopause", "menopause-and-brain-health", "menopause-and-sexual-health", "midlife-joint-pain", "grip-strength-and-healthy-ageing", "outer-hip-pain", "balance-and-preventing-falls", "hiit-and-impact-training-midlife", "finding-a-menopause-informed-provider", "sleep-in-menopause", "midlife-weight-and-body-shape", "bone-health", "strength-training-beginners", "heart-health", "protein", "plant-protein-for-women", "training-as-you-get-older"],
   },
   cycle: {
     title: "For your cycle",

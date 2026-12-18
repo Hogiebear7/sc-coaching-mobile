@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { useRef, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -120,6 +121,8 @@ export function OptionPicker<T extends string>({
                   const rowMid = i * STRIDE + ROW_H / 2;
                   const t = Math.max(-1, Math.min(1, (rowMid - centre) / (viewportHeight / 2)));
                   const shift = ARC_DEPTH * (1 - Math.cos((t * Math.PI) / 2));
+                  // The row's colour is solid behind the words and fades away towards the edge of the screen.
+                  const fill = active ? (light ? "#0A1526" : "#F2F4F8") : light ? (gymColour ?? "#D4B26A") : "#2A3B5C";
                   return (
                     <Pressable
                       key={o.value}
@@ -129,17 +132,17 @@ export function OptionPicker<T extends string>({
                       style={({ pressed }) => [
                         styles.row,
                         { transform: [{ translateX: shift }], opacity: 1 - Math.abs(t) * 0.3 },
-                        light && { backgroundColor: gymColour ?? "#D4B26A" },
-                        active && (light ? styles.rowActiveLight : styles.rowActive),
                         pressed && styles.pressed,
                       ]}
                     >
+                      <LinearGradient colors={[fill, fill, `${fill}00`]} locations={[0, 0.5, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} pointerEvents="none" />
                       {o.color ? <View style={[styles.dot, { backgroundColor: o.color }]} /> : null}
                       <View style={styles.rowText}>
                         <Text style={[styles.rowLabel, light && !gymColour && styles.rowLabelOnGold, active && (light ? styles.rowLabelActiveLight : styles.rowLabelActive)]} numberOfLines={1}>{o.label}</Text>
                         {o.hint ? <Text style={[styles.rowHint, light && (active || gymColour ? styles.rowHintLightOnDark : styles.rowHintOnGold)]} numberOfLines={1}>{o.hint}</Text> : null}
                       </View>
                       {active ? <Ionicons name="checkmark" size={22} color={light ? "#D4B26A" : "#0A1526"} /> : null}
+                      <View style={styles.tail} />
                     </Pressable>
                   );
                 })}
@@ -171,7 +174,7 @@ const useStyles = makeLegacyStyles((Color) =>
     disabled: { opacity: 0.5 },
     pressed: { opacity: 0.75 },
     backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.82)", alignItems: "flex-end", justifyContent: "center" },
-    menu: { width: "78%", justifyContent: "center", paddingLeft: Spacing.md, overflow: "hidden" },
+    menu: { width: "64%", justifyContent: "center", paddingLeft: Spacing.md, overflow: "hidden" },
     menuViewport: { flexShrink: 1 },
     title: { fontSize: 14, fontWeight: "700", letterSpacing: 0.6, textTransform: "uppercase", color: "#FFFFFF", marginBottom: Spacing.sm, paddingLeft: Spacing.md },
     list: { flexGrow: 0 },
@@ -184,16 +187,15 @@ const useStyles = makeLegacyStyles((Color) =>
       paddingHorizontal: Spacing.md,
       borderTopLeftRadius: 26,
       borderBottomLeftRadius: 26,
-      backgroundColor: "#2A3B5C",
+      overflow: "hidden",
       marginBottom: ROW_GAP,
     },
-    rowActive: { backgroundColor: "#F2F4F8" },
-    rowActiveLight: { backgroundColor: "#0A1526" },
     rowLabelOnGold: { color: "#0A1526" },
     rowLabelActiveLight: { color: "#FFFFFF", fontWeight: "800" },
     rowHintOnGold: { color: "rgba(10,21,38,0.75)" },
     rowHintLightOnDark: { color: "rgba(255,255,255,0.8)" },
-    rowText: { flex: 1, gap: 2 },
+    rowText: { flexShrink: 1, gap: 2 },
+    tail: { flex: 1 },
     rowLabel: { fontSize: 18, fontWeight: "600", color: "#FFFFFF" },
     rowLabelActive: { color: "#0A1526", fontWeight: "800" },
     rowHint: { fontSize: 13, color: Color.textMuted },

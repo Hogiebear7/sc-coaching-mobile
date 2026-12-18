@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useLayoutEffect, useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useState, type RefObject } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
@@ -59,11 +59,14 @@ export function TrainingCalendar({
   today,
   symbolFor,
   onSelect,
+  scrollRef,
 }: {
   selectedDate: string;
   today: string;
   symbolFor: (date: string) => DaySymbol | null;
   onSelect: (date: string) => void;
+  /** The page's scroll view: it waits while the calendar decides whether a drag is its own. */
+  scrollRef: RefObject<unknown>;
 }) {
   const styles = useStyles();
   const { colors } = useAppTheme();
@@ -108,7 +111,9 @@ export function TrainingCalendar({
   // Only the useful direction is claimed (down to open, up to close), so the page still scrolls the other way.
   const pan = Gesture.Pan()
     .activeOffsetY(expanded ? -6 : 6)
+    .failOffsetY(expanded ? 6 : -6)
     .failOffsetX([-24, 24])
+    .blocksExternalGesture(scrollRef as RefObject<React.ComponentType | undefined>)
     .onStart(() => {
       startOpen.set(open.get());
       if (expanded) scheduleOnRN(aimAtSelected);
@@ -137,7 +142,7 @@ export function TrainingCalendar({
   const title = anchor.toLocaleDateString(undefined, { month: "long", year: "numeric" });
 
   return (
-    <GestureHandlerRootView style={styles.root}>
+    <View>
       <View style={styles.header}>
         <Pressable onPress={() => step(-1)} hitSlop={12} style={styles.nav} accessibilityRole="button" accessibilityLabel={expanded ? "Previous month" : "Previous week"}>
           <Ionicons name="chevron-back" size={20} color={colors.text} />
@@ -206,7 +211,7 @@ export function TrainingCalendar({
           </Pressable>
         </View>
       </GestureDetector>
-    </GestureHandlerRootView>
+    </View>
   );
 }
 
@@ -217,7 +222,6 @@ const useStyles = makeStyles((c) =>
     title: { fontSize: 16, fontWeight: "700", color: c.text },
     weekdayRow: { flexDirection: "row", marginBottom: 2 },
     weekday: { flex: 1, textAlign: "center", fontSize: 12, fontWeight: "600", color: c.textMuted },
-    root: { width: "100%" },
     clip: { overflow: "hidden" },
     row: { flexDirection: "row", height: ROW },
     cell: { flex: 1, alignItems: "center", paddingVertical: 3 },

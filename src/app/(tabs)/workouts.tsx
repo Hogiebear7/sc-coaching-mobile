@@ -2,7 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { GestureHandlerRootView, ScrollView as GestureScrollView } from "react-native-gesture-handler";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { MetricTile, PillButton, RangePills, RoundIconButton, SectionTitle, TileGrid } from "@/components/app/primitives";
@@ -115,7 +116,7 @@ export default function WorkoutsScreen() {
   const restTimer = useRestTimer();
   const access = useMemberAccess();
   const canGenerate = hasAccess(access, "workoutGenerate");
-  const { data, isLoading, isError, refetch, isRefetching } = useWorkouts();
+  const { data, isLoading, isError, refetch } = useWorkouts();
   const { data: program } = useMyProgram();
   const advanceProgram = useAdvanceProgram();
   const setProgramStatus = useSetProgramStatus();
@@ -347,11 +348,12 @@ export default function WorkoutsScreen() {
   const canImport = hasAccess(access, "trackerImport");
 
   return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <ScrollView
+      {/* No pull-to-refresh: it took the calendar's downward drag. The page refetches when it comes into view. */}
+      <GestureScrollView
         ref={scrollRef}
         contentContainerStyle={styles.scroll}
-        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => refetch()} tintColor={colors.text} />}
       >
         {/* Header band: title, quick buttons, this week at a glance, day strip */}
         <View style={styles.band} {...tourTarget("train.week")}>
@@ -380,7 +382,7 @@ export default function WorkoutsScreen() {
           ) : null}
 
           <View style={{ marginTop: 18 }}>
-            <TrainingCalendar selectedDate={selectedDate} today={today} symbolFor={symbolFor} onSelect={setSelectedDate} />
+            <TrainingCalendar scrollRef={scrollRef} selectedDate={selectedDate} today={today} symbolFor={symbolFor} onSelect={setSelectedDate} />
           </View>
         </View>
 
@@ -799,7 +801,7 @@ export default function WorkoutsScreen() {
             </SnowBox>
           </View>
         </View>
-      </ScrollView>
+      </GestureScrollView>
 
       <ExerciseSwapSheet
         visible={swapTarget !== null}
@@ -810,6 +812,7 @@ export default function WorkoutsScreen() {
       />
       <AiCalloutModal visible={aiCalloutVisible && !holdTips} onDismiss={dismissAiCallout} />
     </SafeAreaView>
+    </GestureHandlerRootView>
   );
 }
 

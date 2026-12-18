@@ -124,6 +124,7 @@ export function OptionPicker<T extends string>({
                   const shift = ARC_DEPTH * (1 - Math.cos((t * Math.PI) / 2));
                   // The row's colour is full behind the words and fades into the theme's background colour, so dark words stay easy to read.
                   // The chosen row keeps its own colour right across, because its words are the opposite shade.
+                  const fill = active ? (light ? "#0A1526" : "#F2F4F8") : light ? (gymColour ?? "#D4B26A") : "#2A3B5C";
                   const edge = active ? fill : theme.bg;
                   return (
                     <Pressable

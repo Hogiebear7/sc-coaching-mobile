@@ -52,7 +52,8 @@ export function OptionPicker<T extends string>({
   const styles = useStyles();
   const Color = useLegacyColors();
   const insets = useSafeAreaInsets();
-  const light = useAppTheme().scheme === "light";
+  const { scheme, colors: theme } = useAppTheme();
+  const light = scheme === "light";
   // A gym with its own colour sees that instead of the S&C gold.
   const gymColour = Color.brand !== ColorLight.brand ? Color.brand : null;
   const [open, setOpen] = useState(false);
@@ -121,9 +122,9 @@ export function OptionPicker<T extends string>({
                   const rowMid = i * STRIDE + ROW_H / 2;
                   const t = Math.max(-1, Math.min(1, (rowMid - centre) / (viewportHeight / 2)));
                   const shift = ARC_DEPTH * (1 - Math.cos((t * Math.PI) / 2));
-                  // The row's colour is full behind the words and deepens into the dimmed screen's colour at the edge. Rows are solid, so nothing shows through.
-                  const edge = light ? "#2A2B2B" : "#070D19";
-                  const fill = active ? (light ? "#0A1526" : "#F2F4F8") : light ? (gymColour ?? "#D4B26A") : "#2A3B5C";
+                  // The row's colour is full behind the words and fades into the theme's background colour, so dark words stay easy to read.
+                  // The chosen row keeps its own colour right across, because its words are the opposite shade.
+                  const edge = active ? fill : theme.bg;
                   return (
                     <Pressable
                       key={o.value}

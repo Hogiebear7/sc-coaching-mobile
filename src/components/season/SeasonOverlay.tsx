@@ -1,8 +1,9 @@
-import { AccessibilityInfo, Dimensions, StyleSheet, Text, View } from "react-native";
+import { AccessibilityInfo, Dimensions, Platform, StyleSheet, Text, View } from "react-native";
 
 import { FireworksShow } from "@/components/season/FireworksShow";
 import { SeasonGround } from "@/components/season/seasonScenes";
 import { SnowField } from "@/components/season/SnowField";
+import { Font } from "@/constants/theme";
 import { useSeason } from "@/lib/season";
 
 // Falling snow (see SnowField), a drift along the bottom of the screen, and (1 and 2 January) a New Year burst of fireworks, drawn over the Home screen. Light on purpose: about
@@ -36,7 +37,8 @@ export function SeasonOverlay({ surface = "home" }: { surface?: "home" | "commun
       {overlay?.fireworks && !reduceMotion ? <FireworksShow width={width} height={height} surface={surface} /> : null}
       {surface === "splash" && message ? (
         <View style={{ position: "absolute", left: 0, right: 0, top: height * 0.62, alignItems: "center" }}>
-          <Text style={{ color: "#e3b341", fontSize: 30, fontWeight: "800", letterSpacing: 1.5, textTransform: "uppercase", textAlign: "center" }}>{message}</Text>
+          {/* Teko Bold, like the headings (owner, 2026-12-18). iOS needs the taller line so the capitals are not clipped. */}
+          <Text style={{ color: "#e3b341", fontFamily: Font.display, fontWeight: "700", fontSize: 40, lineHeight: Platform.OS === "ios" ? 50 : 44, letterSpacing: 1.5, textTransform: "uppercase", textAlign: "center", paddingHorizontal: 16 }}>{message}</Text>
         </View>
       ) : null}
       <SeasonGround season={overlay ? "christmas" : season.key} />

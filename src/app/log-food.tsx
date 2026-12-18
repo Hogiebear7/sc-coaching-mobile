@@ -14,7 +14,8 @@ import { Radius, Spacing } from "@/constants/theme";
 import { ApiError } from "@/lib/api-client";
 import { trackEvent } from "@/lib/analytics";
 import { useAuth } from "@/lib/auth-context";
-import { iconForFood } from "@/lib/food-icons";
+import { DaySoFarCard } from "@/components/nutrition/DaySoFarCard";
+import { FoodIcon } from "@/components/nutrition/FoodIcon";
 import {
   gramsForServing,
   nutritionForGrams,
@@ -59,7 +60,7 @@ function FoodResultThumb({ food }: { food: FoodRecord }) {
   }
   return (
     <View style={styles.resultIconTile}>
-      <Text style={styles.resultIconText}>{iconForFood(food.name)}</Text>
+      <FoodIcon name={food.name} size={22} />
     </View>
   );
 }
@@ -422,6 +423,7 @@ export default function LogFoodScreen() {
         </View>
 
         <KeyboardAwareScroll contentContainerStyle={styles.scroll}>
+          <DaySoFarCard date={date} today={todayDateString()} />
           <Text style={styles.fieldLabel}>Meal</Text>
           <View style={styles.mealRow}>
             {MEAL_TYPE_OPTIONS.map((opt) => (
@@ -682,7 +684,9 @@ export default function LogFoodScreen() {
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.xs, paddingBottom: Spacing.sm }}>
                     {recentFoods.map((f) => (
                       <Pressable key={f.id} onPress={() => applyRecent(f)} style={styles.recentChip}>
-                        <Text style={styles.recentChipIcon}>{iconForFood(f.name)}</Text>
+                        <View style={styles.recentChipIcon}>
+                          <FoodIcon name={f.name} size={22} />
+                        </View>
                         <Text style={styles.recentChipText} numberOfLines={1}>
                           {f.name}
                         </Text>
@@ -801,7 +805,8 @@ export default function LogFoodScreen() {
 
           {error ? <Text style={styles.error}>{error}</Text> : null}
 
-          <Button title="Log food" onPress={handleSave} loading={createEntry.isPending} style={{ marginTop: Spacing.lg }} />
+          {/* Only when there is something to log: after a photo or barcode the member lands back here, and a lone button read as "not saved yet". */}
+          {selectedFood || name.trim() || manualOpen ? <Button title="Log food" onPress={handleSave} loading={createEntry.isPending} style={{ marginTop: Spacing.lg }} /> : null}
         </KeyboardAwareScroll>
       <PhotoCallout visible={photoCalloutVisible} onDismiss={dismissPhotoCallout} />
     </SafeAreaView>
@@ -907,7 +912,6 @@ const useStyles = makeLegacyStyles((Color) =>
       alignItems: "center",
       justifyContent: "center",
     },
-    resultIconText: { fontSize: 18 },
     closeSearchRow: { alignItems: "center", marginTop: Spacing.xs, paddingVertical: 6 },
     closeSearchText: { fontSize: 14, color: Color.textFaint },
     servingCard: { padding: Spacing.md, marginTop: Spacing.md, backgroundColor: Color.surface2 },
@@ -929,7 +933,7 @@ const useStyles = makeLegacyStyles((Color) =>
       paddingHorizontal: Spacing.sm,
       paddingVertical: Spacing.sm,
     },
-    recentChipIcon: { fontSize: 16, marginBottom: 4 },
+    recentChipIcon: { alignItems: "flex-start", marginBottom: 4 },
     recentChipText: { fontSize: 14, fontWeight: "600", color: Color.textPrimary },
     recentChipSub: { fontSize: 12, color: Color.textMuted, marginTop: 2 },
     recentChipDelete: { position: "absolute", top: 2, right: 2, padding: 2 },

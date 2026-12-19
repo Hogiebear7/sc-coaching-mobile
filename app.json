@@ -2,7 +2,7 @@
   "expo": {
     "name": "S&C Performance Coaching",
     "slug": "sc-coaching-mobile",
-    "version": "1.0.7",
+    "version": "1.0.8",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "sccoachingmobile",
@@ -14,7 +14,7 @@
         "ITSAppUsesNonExemptEncryption": false,
         "NSSupportsLiveActivities": true
       },
-      "buildNumber": "29"
+      "buildNumber": "30"
     },
     "android": {
       "package": "com.sandcperformancecoaching.app",
